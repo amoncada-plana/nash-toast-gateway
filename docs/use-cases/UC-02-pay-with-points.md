@@ -5,8 +5,8 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Tender API 0.1.0 (`POST /toast/tender`), alternate payment type "Player Points" |
-| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-14 |
-| Open items | O-01, O-04, O-08, O-10, O-13, O-16, O-17, O-18 |
+| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29 |
+| Open items | O-01, O-04, O-08, O-10, O-13, O-16, O-17, O-18, O-25, O-32 |
 
 ## Goal
 Staff apply the player's points as the "Player Points" tender to pay all or part of a check, combined
@@ -27,18 +27,20 @@ with any other tender on the same check (comps, cash, card, other). Points are a
 | 1 | TENDER_SEARCH_CONFIG | Tender kind from alternate payment type GUID; allowed search fields | `searchTermNames` |
 | 2 | TENDER_SEARCH | Resolve and validate player (UC-01); points converted to $ | Results with opaque `tenderIdentifier`, Available |
 | 3 | TENDER_RETRIEVE_DISCOUNTS | No tender discounts (discounts are Toast-native) | `tenderDiscounts = []` |
-| 4 | TENDER_RETRIEVE_PAYMENTS | Amount = min(requested, eligible items − other player tenders, available points in $) | `tenderPayments[]` (STORED_VALUE) or error (O-18) |
-| 5 | TENDER_REDEEM | Post the points debit | ACCEPT or error (Toast removes the payment) |
-| 6 | TENDER_GRATUITY | Rejected unless the property allows tips on points (D-12) | Error with reason, or gratuity response |
+| 4 | TENDER_RETRIEVE_PAYMENTS | Requested amount must be ≤ eligible items − other player tenders and ≤ available points in $. Never capped (D-24, until O-18) | `tenderPayments[]` {name, identifier, type (O-25), amount, tipAmount, paymentGuid}, or error with the available amount |
+| 5 | TENDER_REDEEM | Post the points debit; any `tipAmount` is ignored (D-12) | ACCEPT or error (Toast removes the payment) |
+| 6 | TENDER_GRATUITY | Rejected unless the property allows tips on points (D-12) | ERROR_UNABLE_TO_PROCESS_REASON with reason, or gratuity response |
 | 7 | TENDER_REVERSE | See UC-04 | — |
 
 ## Main flow – TENDER_REDEEM
 1. Middleware: API key, restaurant allow-list, validation; correlation ID = Toast-Transaction-GUID.
 2. Dispatcher routes by Toast-Transaction-Type and tender kind (alternate payment type GUID) → points handler.
-3. **Idempotency:** if Toast-Transaction-GUID + Type + tenderIdentifier is in the ledger, return the stored response.
-4. Resolve player from `tenderIdentifier`.
+3. **Idempotency:** if Toast-Transaction-GUID + Type + tenderIdentifier is in the ledger, return the stored response (D-23).
+   Then take the per-check lock (check GUID) so parallel devices cannot allocate the same items twice (D-28).
+4. Resolve player from `tenderIdentifier`; re-check PIN protection (D-19).
 5. **Eligible amount:** selections not voided, not deferred, not HOUSE_ACCOUNT_PAY_BALANCE, eligible for points
-   (item override → item tag → menu group → property default; alcohol per jurisdiction; modifiers follow parent),
+   (item override → item tag → menu group → property default; items missing from synced menu data per O-32;
+   alcohol per jurisdiction; modifiers follow parent),
    net after discounts, tax only if "points pay tax" (O-10); minus amounts already allocated to other player tenders.
 6. Validate: amount ≤ eligible amount and ≤ available points in $.
 7. Convert $ → points: points = $ × PointsPerDollar with the agreed rounding (O-16).
@@ -46,16 +48,20 @@ with any other tender on the same check (comps, cash, card, other). Points are a
 9. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` on the Point account;
    Comment = "Toast check {displayNumber} – {outlet}"; audit user = gateway service account.
 10. 201 (new) or 200 (duplicate) → ledger POSTED with OASIS TransactionId; store response; return ACCEPT.
+11. A PENDING entry left by a crash is resolved by the sweeper via the posting lookup (D-27). If Toast timed out and
+    removed the payment after OASIS was debited, the safety net / reconciliation E1 returns the value (D-29).
 
 ## Alternate flows
 - **A1 Insufficient points** → ERROR_INSUFFICIENT_FUNDS with available amount in the message.
-- **A2 Amount above eligible items** → reject with the eligible amount; staff re-enter or use another tender.
+- **A2 Amount above eligible items** → ERROR_UNABLE_TO_PROCESS_REASON with the eligible amount in `errorMessage`;
+  staff re-enter or use another tender (D-24).
 - **A3 Nothing eligible on the check** → reject: "No items on this check can be paid with points".
 - **A4 nConnect timeout** → look up `.../ExternalTransactions/{externalTransactionId}`; found = POSTED;
   not found = retry once with the same ID only if the time budget allows (O-08), else FAILED + error.
-- **A5 Toast resend (same GUID)** → stored response; no new posting.
+- **A5 Toast resend (same GUID)** → stored response; no new posting. No Toast retry count is assumed (D-23).
 - **A6 Account frozen at payment time** → reject with reason.
-- **A7 Tip on points** → rejected by default; allowed when the property flag is on (D-12).
+- **A7 Tip on points** → only through TENDER_GRATUITY: rejected by default, allowed when the property flag is on;
+  `tipAmount` on TENDER_REDEEM is ignored (D-12).
 - **A8 Orders API / Online Ordering check or contactless payment** → Tender API not available there.
 
 ## Field mapping

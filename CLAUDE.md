@@ -16,12 +16,16 @@ use only what Toast officially documents · every rule configurable per property
 - Hosting: on-prem Windows Server + IIS (ASP.NET Core Hosting Bundle, in-process) in the casino DMZ.
   Background jobs run in a separate .NET Worker Service installed as a Windows Service.
 - Environments: DEV, SANDBOX-QA, PROD (one IIS server each)
-- Tests: <TBD: xUnit> · WireMock.Net as nConnect simulator · Postman collection as Toast simulator
+- Tests: xUnit v3 on Microsoft.Testing.Platform (opted in via `global.json`) · WireMock.Net as nConnect simulator ·
+  Postman collection as Toast simulator
+- Toast OpenAPI files: downloaded to `specs/` (git-ignored); check SHA-256 against `docs/spec-traceability.md` §1
+- Package versions: central in `Directory.Packages.props`; shared build settings in `Directory.Build.props`
+- DEV database: local PostgreSQL instance
 - CI/CD: GitHub Actions; deploy through a self-hosted runner on the DMZ jump box (WinRM over HTTPS)
 
 ## Commands
 - Build: `dotnet build Plana.Toast.Gateway.sln -warnaserror`
-- Unit tests: `dotnet test tests/Plana.Toast.Gateway.UnitTests`
+- Tests for one project: `dotnet test tests/Plana.Toast.Gateway.<Project>.Tests` (e.g. `Application.Tests`)
 - All tests: `dotnet test`
 - Run API: `dotnet run --project src/Plana.Toast.Gateway.Api`
 - Run workers: `dotnet run --project src/Plana.Toast.Gateway.Workers`
@@ -33,10 +37,13 @@ use only what Toast officially documents · every rule configurable per property
   inbound middleware, health checks. Thin: no business rules.
 - `src/*.Application` – one handler per Toast transaction type; mapping & business rules engine; reconciliation logic
 - `src/*.Contracts.Toast` – Toast Loyalty API 1.1.0 and Tender API 0.1.0 DTOs
-- `src/*.NConnect` – typed nConnect client, token provider, resilience pipeline, 301 (merged player) handling
+- `src/*.Adapters.NConnect` – player-system adapter (D-18): typed nConnect client, token provider, resilience
+  pipeline, 301 (merged player) handling. Application never references Adapters.* or Infrastructure; only Api and
+  Workers (composition roots) do.
 - `src/*.Infrastructure` – EF Core ledger, idempotency store, per-property configuration, Toast API client
 - `src/*.Workers` – reference-data sync, Orders API polling, nightly reconciliation
-- `tests/` – mirrors `src/` one-to-one, plus contract and simulator tests
+- `tests/` – mirrors `src/` one-to-one (`tests/<Project>.Tests`), plus contract and simulator tests
+- `docs/spec-traceability.md` – official source for every Toast / nConnect item used in code (D-21)
 
 ## Architecture rules (non-negotiable)
 - Use Clean Architecture pattern
@@ -92,4 +99,4 @@ use only what Toast officially documents · every rule configurable per property
 
 ## Reference docs (read when relevant)
 - Scope, phases, decisions (D-xx), open items (O-xx): `docs/scope.md`
-- Use cases UC-01 to UC-07: `docs/use-cases/`
+- Use cases UC-01 to UC-04: `docs/use-cases/`

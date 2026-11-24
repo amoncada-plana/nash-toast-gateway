@@ -5,8 +5,8 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Tender API 0.1.0 TENDER_REVERSE; Orders webhook (`order_updated`); Orders API |
-| Decisions | D-04, D-05, D-10, D-15 |
-| Open items | O-01, O-04, O-09, O-13, O-19 |
+| Decisions | D-04, D-05, D-10, D-15, D-22, D-23, D-25, D-27, D-29 |
+| Open items | O-01, O-04, O-09, O-13, O-19, O-26, O-27, O-29 |
 
 ## Goal
 When a check or payment paid with points or comps is voided or refunded, the value goes back to the same
@@ -15,15 +15,15 @@ net and the nightly reconciliation.
 
 ## Scope boundary
 - **Whole payment or whole check only.** Single-item refunds are not implemented (D-15).
-- Toast sends TENDER_REVERSE only for: a voided payment, a voided order, a discount timeout.
-- Only TENDER_REDEEM and TENDER_GRATUITY can be reversed.
+- Toast documents TENDER_REVERSE for: a voided payment, a voided order, a discount timeout.
+- Only TENDER_REDEEM and TENDER_GRATUITY can be reversed; any other original → ERROR_TRANSACTION_CANNOT_BE_REVERSED.
 
 ## Actors
 - **Primary:** F&B staff / manager · **Secondary:** ECL Finance (review queue)
 - **Systems:** Toast POS, gateway, Worker Service, OASIS via nConnect
 
 ## Main flow – TENDER_REVERSE
-1. Middleware and idempotency check (same as UC-02). Toast retries a reverse with the same GUID.
+1. Middleware and idempotency check (same as UC-02). A resent reverse returns the stored response (D-23).
 2. Find the original REDEEM / GRATUITY in the ledger via `transactionToUpdate`.
 3. Unknown original → ERROR_TRANSACTION_DOES_NOT_EXIST.
 4. Already reversed → return the stored reversal response.
@@ -34,12 +34,14 @@ net and the nightly reconciliation.
 8. Original marked REVERSED, credit POSTED; ACCEPT.
 
 ## Refund safety net (intraday)
-1. `POST /toast/webhooks/orders`: verify Toast-Signature (HMAC-SHA256, Base64, over body followed by
-   timestamp, per-subscription secret); persist the event; return 2xx within 2 s; process asynchronously;
-   upsert by order GUID.
-2. Toast retries only twice (after 5 and 10 minutes), so the Worker polls the Orders API as backup.
+1. `POST /toast/webhooks/orders`: verify Toast-Signature (HMAC-SHA256 over body + timestamp, per-subscription
+   secret; Base64 in Toast's sample; timestamp source per O-27); persist the event; return 2xx within 2 s;
+   dedupe on event `guid`; process asynchronously; upsert by order GUID.
+2. Toast retries only on timeout / 404 / 429 / 5xx, after 5 and 10 minutes, then never, so the Worker polls the
+   Orders API as backup.
 3. A refund on a player tender (Payment.refundStatus PARTIAL / FULL, refund.refundAmount) with no matching
    reversal → auto-credit if within the property's safe limit, otherwise flag in the admin review queue.
+   Payment ↔ ledger match key per O-26 (D-25).
 4. Orders data also fills the employee on ledger entries (D-10).
 
 ## Nightly reconciliation
@@ -56,15 +58,15 @@ re-runnable from the admin page without double-posting.
 | E5 | OASIS posting not in the ledger | Manual review |
 | E6 | Toast payment not in the ledger | Manual review + alert |
 | E7 | Gaming date ≠ business date | Report only |
-| E8 | Manager allowance mismatch (UC-05, later) | Auto-correct and log |
 
 Auto-fix rules: only return value to the player (never debit automatically); enabled per property with a
 maximum amount; deterministic external ID (e.g., "R" + original) with `isidempotent=true`; every action
 logged. Decisions on E2, auto-credit limits, report format and recipients: O-19.
 
-Reconciliation inputs: `GET /orders/v2/ordersBulk?businessDate=` (5 req/s per location, paged), the ledger,
-and `GET .../Transactions/ExternalTransactions/{externalTransactionId}` per posting, plus an orphan scan of
-the accounts touched that day (postings by the gateway service user).
+Reconciliation inputs: `GET /orders/v2/ordersBulk?businessDate=yyyymmdd` (pageSize ≤ 100; 5 req/s per client
+per location, 20 req/s global, 10,000 per 15 min), the ledger, and
+`GET .../Transactions/ExternalTransactions/{externalTransactionId}` per posting, plus an orphan scan of
+the accounts touched that day (postings by the gateway service user; query per O-29).
 
 ## Alternate flows
 - **A1 Credit times out** → look up by ExternalTransactionId before any retry.
@@ -81,7 +83,7 @@ the accounts touched that day (postings by the gateway service user).
 | header Toast-Transaction-GUID (reverse) | New ExternalTransactionId | ≤ 20 chars |
 | — | ReferenceTransactionId | Original TransactionId |
 | checkInfo.displayNumber | Comment | Audit text |
-| payments[].tenderTransactionGuid (Orders API) | Ledger key | Reconciliation match key |
+| Orders API payment ↔ tender payment | Ledger key | Match key per O-26; `tenderTransactionGuid` is internal-only and not used (D-25) |
 
 ## Acceptance criteria
 - [ ] Voided payment and voided check return the exact amount to the same OASIS account
@@ -90,5 +92,5 @@ the accounts touched that day (postings by the gateway service user).
 - [ ] Every credit references the original debit
 - [ ] Webhook returns 2xx within 2 s and loses no event on restart
 - [ ] Refunds without a reversal are auto-credited (within limit) or appear in the review queue
-- [ ] Reconciliation report per property and business date shows M and E1–E8 with totals
+- [ ] Reconciliation report per property and business date shows M and E1–E7 with totals
 - [ ] A reconciliation re-run never posts twice
