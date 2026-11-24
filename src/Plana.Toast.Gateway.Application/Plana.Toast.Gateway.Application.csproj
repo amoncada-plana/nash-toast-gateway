@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Plana.Toast.Gateway.Contracts.Toast\Plana.Toast.Gateway.Contracts.Toast.csproj" />
+  </ItemGroup>
+</Project>

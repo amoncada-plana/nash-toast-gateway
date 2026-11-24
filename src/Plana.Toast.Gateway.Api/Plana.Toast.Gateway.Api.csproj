@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Plana.Toast.Gateway.Application\Plana.Toast.Gateway.Application.csproj" />
+    <ProjectReference Include="..\Plana.Toast.Gateway.Contracts.Toast\Plana.Toast.Gateway.Contracts.Toast.csproj" />
+    <ProjectReference Include="..\Plana.Toast.Gateway.Infrastructure\Plana.Toast.Gateway.Infrastructure.csproj" />
+    <ProjectReference Include="..\Plana.Toast.Gateway.Adapters.NConnect\Plana.Toast.Gateway.Adapters.NConnect.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <UserSecretsId>plana-toast-gateway-api</UserSecretsId>
+  </PropertyGroup>
+
+</Project>
