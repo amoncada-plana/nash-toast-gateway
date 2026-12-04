@@ -1,0 +1,14 @@
+[
+  { "AccountName": "Points", "AccountType": "1", "CurrencyCode": "", "AllowNegative": true },
+  { "AccountName": "Comps", "AccountType": "2", "CurrencyCode": "", "AllowNegative": true },
+  { "AccountName": "Cash", "AccountType": "3", "CurrencyCode": "" },
+  { "AccountName": "Promo", "AccountType": "4", "CurrencyCode": "" },
+  { "AccountName": "Discretionary", "AccountType": "5", "CurrencyCode": "" },
+  { "AccountName": "FrontMoney", "AccountType": "6", "CurrencyCode": "" },
+  { "AccountName": "Safekeeping", "AccountType": "7", "CurrencyCode": "" },
+  { "AccountName": "CreditLine", "AccountType": "8", "CurrencyCode": "" },
+  { "AccountName": "Folio", "AccountType": "9", "CurrencyCode": "" },
+  { "AccountName": "Everi", "AccountType": "10", "CurrencyCode": "" },
+  { "AccountName": "Sightline", "AccountType": "11", "CurrencyCode": "" },
+  { "AccountName": "Bravo", "AccountType": "12", "CurrencyCode": "" }
+]

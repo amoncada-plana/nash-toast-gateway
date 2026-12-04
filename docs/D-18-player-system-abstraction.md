@@ -97,7 +97,6 @@ public interface IPlayerSystemCapabilities
     bool SupportsIdempotentPosting { get; }
     bool SupportsDailyLimitPreCheck { get; }   // O-02
     bool SupportsPromoBalance { get; }         // O-11
-    bool SupportsEarn { get; }                 // UC-07
 }
 ```
 

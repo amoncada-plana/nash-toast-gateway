@@ -1,0 +1,7 @@
+# Normalize line endings in the repo; check out C# and project files with CRLF (Windows dev + IIS hosts).
+* text=auto
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.props text eol=crlf
+*.sln text eol=crlf
+*.pdf binary

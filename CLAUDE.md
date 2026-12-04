@@ -16,12 +16,16 @@ use only what Toast officially documents · every rule configurable per property
 - Hosting: on-prem Windows Server + IIS (ASP.NET Core Hosting Bundle, in-process) in the casino DMZ.
   Background jobs run in a separate .NET Worker Service installed as a Windows Service.
 - Environments: DEV, SANDBOX-QA, PROD (one IIS server each)
-- Tests: <TBD: xUnit> · WireMock.Net as nConnect simulator · Postman collection as Toast simulator
+- Tests: xUnit v3 on Microsoft.Testing.Platform (opted in via `global.json`) · WireMock.Net as nConnect simulator ·
+  Postman collection as Toast simulator
+- Toast OpenAPI files: downloaded to `specs/` (git-ignored); check SHA-256 against `docs/spec-traceability.md` §1
+- Package versions: central in `Directory.Packages.props`; shared build settings in `Directory.Build.props`
+- DEV database: local PostgreSQL instance
 - CI/CD: GitHub Actions; deploy through a self-hosted runner on the DMZ jump box (WinRM over HTTPS)
 
 ## Commands
 - Build: `dotnet build Plana.Toast.Gateway.sln -warnaserror`
-- Unit tests: `dotnet test tests/Plana.Toast.Gateway.UnitTests`
+- Tests for one project: `dotnet test tests/Plana.Toast.Gateway.<Project>.Tests` (e.g. `Application.Tests`)
 - All tests: `dotnet test`
 - Run API: `dotnet run --project src/Plana.Toast.Gateway.Api`
 - Run workers: `dotnet run --project src/Plana.Toast.Gateway.Workers`
@@ -33,10 +37,13 @@ use only what Toast officially documents · every rule configurable per property
   inbound middleware, health checks. Thin: no business rules.
 - `src/*.Application` – one handler per Toast transaction type; mapping & business rules engine; reconciliation logic
 - `src/*.Contracts.Toast` – Toast Loyalty API 1.1.0 and Tender API 0.1.0 DTOs
-- `src/*.NConnect` – typed nConnect client, token provider, resilience pipeline, 301 (merged player) handling
+- `src/*.Adapters.NConnect` – player-system adapter (D-18): typed nConnect client, token provider, resilience
+  pipeline, 301 (merged player) handling. Application never references Adapters.* or Infrastructure; only Api and
+  Workers (composition roots) do.
 - `src/*.Infrastructure` – EF Core ledger, idempotency store, per-property configuration, Toast API client
 - `src/*.Workers` – reference-data sync, Orders API polling, nightly reconciliation
-- `tests/` – mirrors `src/` one-to-one, plus contract and simulator tests
+- `tests/` – mirrors `src/` one-to-one (`tests/<Project>.Tests`), plus contract and simulator tests
+- `docs/spec-traceability.md` – official source for every Toast / nConnect item used in code (D-21)
 
 ## Architecture rules (non-negotiable)
 - Use Clean Architecture pattern
@@ -47,6 +54,7 @@ use only what Toast officially documents · every rule configurable per property
   (unique index in the ledger); a replay returns the stored response.
 - nConnect debits/credits use `PlayerInfo/{playerId}/Transactions?isidempotent=true` with a unique
   ExternalTransactionId (max 20 chars). After a timeout, look the posting up by ExternalTransactionId; never blind-retry.
+  (`isidempotent` is in the PDF but not in the sandbox Swagger: O-39.)
 - Credits always carry ReferenceTransactionId = original debit. Refunds never go to cash.
 - The OASIS daily comp limit is enforced by OASIS; the gateway maps "patron is over limit" to a staff message.
 - nConnect token is renewed in the background (assume ~60 s lifetime); never fetched on the hot path.
@@ -92,4 +100,32 @@ use only what Toast officially documents · every rule configurable per property
 
 ## Reference docs (read when relevant)
 - Scope, phases, decisions (D-xx), open items (O-xx): `docs/scope.md`
-- Use cases UC-01 to UC-07: `docs/use-cases/`
+- Use cases UC-01 to UC-04: `docs/use-cases/`
+- Secrets, keys and per-environment endpoints (D-35): `docs/secrets-runbook.md`
+
+## nConnect (Aristocrat OASIS) API reference
+- Summary and endpoint checks: `docs/nconnect/README.md`. Read this first.
+- Raw definition: `docs/nconnect/swagger/swagger-docs-v1.json` (Swagger 2.0, 276 paths, ~596 KB, SHA-256 in
+  `docs/spec-traceability.md` §4). Do NOT read the whole file. Query it with PowerShell (jq is not installed here):
+  - `$s = Get-Content docs/nconnect/swagger/swagger-docs-v1.json -Raw | ConvertFrom-Json`
+  - list paths: `$s.paths.PSObject.Properties.Name | Select-String PlayerInfo`
+  - one operation: `$s.paths.'/api/v1/PlayerInfo/{playerId}/Accounts'.get | ConvertTo-Json -Depth 6`
+  - one model: `$s.definitions.'nConnect.Resources.PlayerInfo.Entities.Transaction' | ConvertTo-Json -Depth 6`
+  - Models live under `nConnect.Resources.PlayerInfo.Entities.*` and `ATI.Oasis.Web.API.PropertyInfo.Entities.*`.
+- Per-item status (PDF row vs Swagger): `docs/spec-traceability.md` §3 and §4.
+- Rules: keep nConnect field names, casing and types exactly as in the definition. Path parameter is `{playerId}`.
+  PropertyInfo routes are lowercase `/api/v1/propertyinfo/...`. Swagger is the source for paths, field names and
+  types; the PDF for behavior Swagger doesn't describe. If they conflict, don't pick one: it is an open item.
+- Not documented in Swagger (don't assume): token endpoint and grant type, `$search` and the CardSwipe /
+  IdPrintedOnCard search fields (O-38), `isidempotent` (O-39), the transaction POST response body, 301 and error
+  responses (only 200 and 204 are listed).
+- Verified by manual sandbox calls (`docs/nconnect/README.md` V-1…V-8, `spec-traceability.md` §5): token flow with
+  sandbox Realm `urn:nC_realm`, `$search=IdPrintedOnCard=…`, `$search=CardSwipe=…` (V-6),
+  `playerinfo/{playerId}/PlayerStop`, and `propertyinfo/Accounts` (V-5: Points AccountType `"1"`, Comps `"2"`).
+  Bodies in `docs/nconnect/samples/`. Responses are PascalCase; the wrapper depends on the endpoint (search:
+  `PageResult` with `Items` only; V-5: plain array); missing values are either left out or sent as `null`, so every
+  DTO field is optional and nullable. Search returns only `PlayerID` + a partial `PlayerProfile` (no accounts, cards
+  or stops; an absent boolean means `false`, D-37); `playerinfo/{playerId}` (V-7) returns the same fields as one
+  object, no wrapper; card data (`IdActive`, `Track1`, …) comes from `playerinfo/{playerId}/Card` (V-8, plain array).
+  `Track1` is card swipe data: never log, store or return it. V-1…V-4 verified requests only.
+- Never call the nConnect dev host (3p-wallet-svc3.dev.local) from code or tests without asking.
