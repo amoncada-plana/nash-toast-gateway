@@ -29,7 +29,7 @@ net and the nightly reconciliation.
 4. Already reversed → return the stored reversal response.
 5. Amount to return = `tenderPaymentsToRemove[].amount` (whole payment).
 6. Ledger credit entry PENDING with a **new** ExternalTransactionId.
-7. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` with the refund TransactionType (O-13),
+7. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` (O-39) with the refund TransactionType (O-13),
    same account, ReferenceTransactionId = original OASIS TransactionId.
 8. Original marked REVERSED, credit POSTED; ACCEPT.
 

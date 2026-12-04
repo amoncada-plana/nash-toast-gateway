@@ -1,0 +1,12 @@
+[
+  {
+    "IdReaderType": "0",
+    "IdNumber": "<masked, 10 uppercase hex chars>",
+    "IdEncoding": "",
+    "IdCreatedDateTime": "2026-11-12T15:38:17.793",
+    "IdCreatedStation": "256",
+    "IdCreatedEmployee": "1376",
+    "IdActive": true,
+    "Track1": "<masked, 18 digits; equals the value sent in $search=CardSwipe= (V-6)>"
+  }
+]

@@ -9,6 +9,12 @@ internal sealed class NConnectOptionsValidator : IValidateOptions<NConnectOption
     {
         var failures = new List<string>();
 
+        if (options.BaseUrl is not { IsAbsoluteUri: true } baseUrl || baseUrl.Scheme != Uri.UriSchemeHttps
+            || !baseUrl.AbsolutePath.EndsWith('/'))
+        {
+            failures.Add($"{nameof(NConnectOptions.BaseUrl)} must be an absolute https URI ending in '/'.");
+        }
+
         if (options.TokenEndpoint is not { IsAbsoluteUri: true } endpoint || endpoint.Scheme != Uri.UriSchemeHttps)
         {
             failures.Add($"{nameof(NConnectOptions.TokenEndpoint)} must be an absolute https URI.");

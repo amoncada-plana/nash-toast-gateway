@@ -5,8 +5,8 @@
 | Status | In scope – must have |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`); Tender API 0.1.0 search (`POST /toast/tender`) |
-| Decisions | D-01, D-02, D-03, D-08, D-09, D-11, D-19, D-20, D-22, D-23, D-30, D-32 |
-| Open items | O-04, O-15, O-16, O-23, O-24, O-28 (closed: O-07 → D-19, O-11 → D-11, O-14 → D-20) |
+| Decisions | D-01, D-02, D-03, D-08, D-09, D-11, D-19, D-20, D-22, D-23, D-30, D-32, D-37 |
+| Open items | O-04, O-15, O-16, O-23, O-24, O-28, O-38 (closed: O-07 → D-19, O-11 → D-11, O-14 → D-20, O-41 → D-37) |
 
 ## Goal
 Staff identify a casino player at the POS and see their points (with dollar equivalent) and comp dollars
@@ -31,7 +31,7 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 | Endpoint | Transaction type | Gateway behavior |
 |---|---|---|
 | `/toast/loyalty` | LOYALTY_INQUIRE | Main lookup by swipe, scan or keyed account number |
-| `/toast/loyalty` | LOYALTY_SEARCH | Name / phone / email search → nConnect `$search` (Toast only searches by these) |
+| `/toast/loyalty` | LOYALTY_SEARCH | Name / phone / email search → nConnect `$search` per PDF; syntax not in the sandbox Swagger, O-38 (Toast only searches by these) |
 | `/toast/loyalty` | LOYALTY_REDEEM, LOYALTY_ACCRUE, LOYALTY_REVERSE | ACCEPT without posting (ACCRUE retries arrive with a new GUID) |
 | `/toast/loyalty` | LOYALTY_SIGNUP | Declined with ERROR_ACCOUNT_INVALID (enrollment at the Players Club, D-20) |
 | `/toast/loyalty` | LOYALTY_TRANSFER | Declined; documented response code per O-23 (not supported) |
@@ -43,11 +43,14 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 2. Route to the property by Toast-Restaurant-External-ID (unknown → ERROR_INVALID_RESTAURANT).
 3. Resolve the identifier in this order:
    1. Known player token from a previous lookup → `GET PlayerInfo/{id}`
-   2. Swipe data → `GET PlayerInfo?$search=CardSwipe=`
-   3. Keyed number, only if the property allows it → `GET PlayerInfo?$search=IdPrintedOnCard=`
-4. Read profile and accounts: `GET PlayerInfo/{id}?$select=accounts`.
+   2. Swipe data → `GET PlayerInfo?$search=CardSwipe=` (works with the card number as digits, V-6; Toast `swipeData` format O-15)
+   3. Keyed number, only if the property allows it → `GET PlayerInfo?$search=IdPrintedOnCard=` (O-38)
+4. Read profile and accounts: `GET PlayerInfo/{id}?$select=accounts` (PDF; not in Swagger, not yet tried). The search
+   response holds only `PlayerID` and a partial profile, no accounts, cards or stops (V-6), so balances
+   (`PlayerInfo/{playerId}/Accounts`), stops (`…/PlayerStop`) and cards (`…/Card`, V-8) are separate calls, made in
+   parallel after the search (O-08). The card checks use the card whose `Track1` matches the swiped value.
 5. Run player validation (below).
-6. Convert points to dollars with PointsPerDollar (cached from `PropertyInfo/Setting`).
+6. Convert points to dollars with PointsPerDollar (cached from `propertyinfo/Setting/{settingName}`; setting name O-37).
 7. Return `accountInfo` (opaque identifier, preferred name), `pointsBalance` (formatted string), a summary text
    (e.g., `Comp $45.00 · Points 12,500 (≈ $12.50)`), `offers = []`, `redemptionLimit.maxRedemptions = 0`
    (0 = no offers; null would mean unlimited, D-32).
@@ -57,24 +60,25 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 1. Same middleware, routing, resolution and validation as above.
 2. Tender kind from Toast-Alternate-Payment-Type-GUID decides which balance is "Available":
    points (in $) for "Player Points", comp dollars for "Player Comps".
-3. Return `searchResults[]` with opaque `tenderIdentifier` and properties: Name, Tier (OASIS `Rank Name`; there is no "Tier" field, N-07), Available.
+3. Return `searchResults[]` with opaque `tenderIdentifier` and properties: Name, Tier (OASIS `PlayerProfile.RankName`; there is no "Tier" field, N-07), Available.
 
 ## Player validation
 | Check | nConnect field | Result |
 |---|---|---|
 | Player inactive | PlayerActive = false | Reject with reason |
 | Player barred | PlayerStop exists | Reject with reason |
-| Card lost | IdLost = true | Reject with reason |
-| Card inactive / expired | IdActive = false / expiry | Reject with reason |
+| Card lost | IdLost = true | Reject with reason. From `PlayerInfo/{playerId}/Card` (V-8); sent only when `true`, absent = `false` (D-37) |
+| Card inactive / expired | IdActive = false / expiry | Reject with reason. From `PlayerInfo/{playerId}/Card` (V-8; `IdActive` returned, `IdExpiry` absent) |
 | Account frozen | AccountFrozen | Reject with reason (or hide that balance) |
 | Merged player | HTTP 301 | Switch to surviving PlayerID (no blind redirect) |
 | Exclusions DAP / Self / Casino | — | **Not checked** for F&B (D-09) |
-| PinProtected | PinProtected (profile, card or account) | Reject: "PIN-protected account – please see the Players Club" (D-19) |
+| PinProtected | PinProtected (profile, card or account) | Reject: "PIN-protected account – please see the Players Club" (D-19). Sent only when `true`; absent = `false` (D-37) |
 
 ## Alternate flows
 - **A1 Keyed number not allowed** for the property → reject: "Swipe the player card".
 - **A2 Player not found** → ERROR_ACCOUNT_INVALID (HTTP 404 for LOYALTY_SEARCH, as Toast documents).
-- **A3 PlayerPrivacy flag set** → identify the player but suppress balances in INQUIRE and SEARCH.
+- **A3 PlayerPrivacy flag set** → identify the player but suppress balances in INQUIRE and SEARCH. `PlayerPrivacy` is sent
+  only when `true` (D-37).
 - **A4 nConnect timeout / circuit open** → error code from the documented set of each API (D-22):
   - Tender (TENDER_SEARCH): ERROR_UNABLE_TO_PROCESS_REASON with `errorMessage` "Players Club system unavailable".
   - Loyalty: a documented loyalty code only (the Loyalty API has no ERROR_UNABLE_TO_PROCESS*); exact code and
@@ -91,7 +95,7 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 | searchCriteria.firstName / lastName / phone / email | `$search=FirstName=` / `LastName=` / `Phone=` / `Email=` | LOYALTY_SEARCH |
 | searchTransactionInformation.swipeData / scanData / searchTerms | `$search=CardSwipe=` / `IdPrintedOnCard=` | TENDER_SEARCH |
 | AccountInfo.identifier / tenderIdentifier | PlayerId (wrapped in opaque token) | Never raw IDs or card data |
-| AccountInfo.firstName / lastName | PreferredName or FirstName, LastName | Display name only |
+| AccountInfo.firstName / lastName | `PlayerProfile.PreferredName` or `FirstName`, `LastName1` (Swagger has no `LastName`; use of `LastName2` to be agreed) | Display name only |
 | AccountInfo.pointsBalance | Point account AccountBalance | Formatted string, e.g., "12,500" |
 | Summary text | Comp AccountBalance / AccountAvailability; points ÷ PointsPerDollar | D-11 |
 | properties "Available" | Comp availability or points in $ | Per tender kind |

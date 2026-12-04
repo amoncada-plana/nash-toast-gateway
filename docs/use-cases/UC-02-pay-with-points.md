@@ -5,7 +5,7 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Tender API 0.1.0 (`POST /toast/tender`), alternate payment type "Player Points" |
-| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29 |
+| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29, D-36 |
 | Open items | O-01, O-04, O-08, O-10, O-13, O-16, O-17, O-18, O-25, O-32 |
 
 ## Goal
@@ -42,17 +42,22 @@ with any other tender on the same check (comps, cash, card, other). Points are a
    (item override → item tag → menu group → property default; items missing from synced menu data per O-32;
    alcohol per jurisdiction; modifiers follow parent),
    net after discounts, tax only if "points pay tax" (O-10); minus amounts already allocated to other player tenders.
-6. Validate: amount ≤ eligible amount and ≤ available points in $.
+6. Validate: amount ≤ eligible amount and ≤ available points in $. The balance is **read again from OASIS here**
+   (not cached, not taken from TENDER_SEARCH), because OASIS allows negative balances and will not reject an
+   overspend (D-36).
 7. Convert $ → points: points = $ × PointsPerDollar with the agreed rounding (O-16).
 8. Ledger entry PENDING with a short unique ExternalTransactionId (≤ 20 chars) and allocation per selection.
-9. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` on the Point account;
+9. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` (O-39) on the Point account;
    Comment = "Toast check {displayNumber} – {outlet}"; audit user = gateway service account.
 10. 201 (new) or 200 (duplicate) → ledger POSTED with OASIS TransactionId; store response; return ACCEPT.
+    If the balance returned after posting is negative (a concurrent spend elsewhere), log, alert and flag the entry
+    for the reconciliation review queue; no automatic reversal (D-36).
 11. A PENDING entry left by a crash is resolved by the sweeper via the posting lookup (D-27). If Toast timed out and
     removed the payment after OASIS was debited, the safety net / reconciliation E1 returns the value (D-29).
 
 ## Alternate flows
-- **A1 Insufficient points** → ERROR_INSUFFICIENT_FUNDS with available amount in the message.
+- **A1 Insufficient points** (including a balance that dropped since TENDER_SEARCH) → ERROR_INSUFFICIENT_FUNDS with
+  available amount in the message; nothing posted (D-36).
 - **A2 Amount above eligible items** → ERROR_UNABLE_TO_PROCESS_REASON with the eligible amount in `errorMessage`;
   staff re-enter or use another tender (D-24).
 - **A3 Nothing eligible on the check** → reject: "No items on this check can be paid with points".
@@ -89,6 +94,7 @@ employee (filled later from the Orders API, D-10).
 - [ ] Only points-eligible items can be paid; alcohol follows the property's jurisdiction rule
 - [ ] Toast resend never double-posts and returns an identical response
 - [ ] nConnect timeout never causes a duplicate debit
+- [ ] A debit that would leave a negative points balance is rejected before posting (D-36)
 - [ ] Every Toast payment is linked to one OASIS TransactionId in the ledger
 - [ ] Tip on points rejected by default; accepted when the property flag is on
 - [ ] Average ≤ 500 ms, max < 5 s under load test

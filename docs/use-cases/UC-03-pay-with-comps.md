@@ -5,7 +5,7 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Tender API 0.1.0 (`POST /toast/tender`), alternate payment type "Player Comps" |
-| Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29 |
+| Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29, D-36 |
 | Open items | O-01, O-02, O-04, O-08, O-10, O-13, O-17, O-18, O-25, O-32 |
 
 ## Goal
@@ -36,13 +36,14 @@ Same as UC-02, with these differences:
    (amounts in $, no conversion).
 2. **Daily limit pre-check** if OASIS exposes it (AccountLimitBalance / RunningTotal, O-02); skipped safely otherwise.
 3. Ledger PENDING with ExternalTransactionId and allocation.
-4. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` on the Comp account; Comment and audit user as in UC-02.
+4. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` (O-39) on the Comp account; Comment and audit user as in UC-02.
 5. 201 / 200 → ledger POSTED; store response; ACCEPT. Crash and lost-response handling as UC-02 step 11 (D-27, D-29).
 
 ## Alternate flows
 - **A1 Over daily limit** → nConnect answers "patron is over limit" → ERROR_UNABLE_TO_PROCESS_REASON
   with staff message (D-06), e.g., "Daily comp limit reached – remaining $12.00" when the remaining amount is known.
-- **A2 Insufficient comp balance** → ERROR_INSUFFICIENT_FUNDS with the available amount.
+- **A2 Insufficient comp balance** (balance re-read from OASIS just before posting, D-36) → ERROR_INSUFFICIENT_FUNDS
+  with the available amount; nothing posted.
 - **A3 TENDER_GRATUITY on comps** → always rejected (D-12).
 - **A4 Nothing comp-eligible / amount above eligible** → ERROR_UNABLE_TO_PROCESS_REASON with reason and eligible amount (D-24).
 - **A5 nConnect timeout / Toast resend** → same as UC-02 A4 / A5.

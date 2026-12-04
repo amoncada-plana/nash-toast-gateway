@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
-    <UserSecretsId>plana-toast-gateway-workers</UserSecretsId>
+    <UserSecretsId>plana-toast-gateway</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

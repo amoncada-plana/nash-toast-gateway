@@ -80,6 +80,7 @@ B5 → D-24 (O-18 still open) · B6 → O-25 · B7 → D-25 + O-26 · B8 → D-1
 B11 → D-23 · B12 → D-32 · B13 → D-26 · B14 → O-06 retired.
 
 ### C. nConnect claims not yet traced to a PDF page (must be verified by someone with the PDF)
+> Page pass done 24 Nov 2026 (§3 of `spec-traceability.md`); sandbox Swagger cross-check 2 Dec 2026 (§4, P0.S.6).
 Page refs exist only for D-04/D-05 (pp. 105, 119-120, 164-167, 172) and D-07 (p. 17). **Everything else needs a page number before use:**
 - Auth: token endpoint, OAuth2 password grant, `expires_in` (O-03)
 - Search: `PlayerInfo?$search=CardSwipe=` / `IdPrintedOnCard=` / FirstName / LastName / Phone / Email, plus input format (O-15)
@@ -135,12 +136,14 @@ traceability matrix covers every item used by the Phase 1 handlers, or each miss
 | P0.S.3 | ✅ 24 Nov 2026 – page pass over list C: N-01…N-16 have pages in `spec-traceability.md` §3. Gaps (JSON shapes, codes, connection data, PointsPerDollar setting) became O-34…O-37; O-02, O-03, O-04, O-13, O-29 updated. |
 | P0.S.4 | ✅ 23 Nov 2026 – scope.md / UC-01…04 updated per B1–B14 and D1–D9; D-21…D-32 and O-23…O-32 added; O-06 retired. |
 | P0.S.5 | ✅ 24 Nov 2026 – separate loyalty / tender code enums from the pinned specs (T-09, T-10, D-22), with wire-name tests in `Contracts.Toast.Tests`. Loyalty `message` field not in the 1.1.0 schema → O-33. |
+| P0.S.6 | ✅ 2 Dec 2026 – nConnect sandbox Swagger exported (no calls made) to `docs/nconnect/`, pinned by SHA-256, and N-01…N-16 cross-checked in `spec-traceability.md` §4. Field names/types now known (O-34 mostly answered); O-02, O-13, O-36, O-37 narrowed; PDF ↔ Swagger conflicts became O-38 (search syntax) and O-39 (`isidempotent`). |
+| P0.S.7 | ✅ 2 Dec 2026 – manual sandbox calls (`spec-traceability.md` §5): token flow + sandbox Realm, `$search=IdPrintedOnCard`, `PlayerStop`. 3 Dec 2026: V-5 `propertyinfo/Accounts` and V-6 `$search=CardSwipe=` and V-7 `playerinfo/{playerId}` captured with bodies (search and player shapes answered; card and PIN / privacy data not returned, O-41, closed by D-37) and V-8 `playerinfo/{playerId}/Card` (card status source; `CardSwipe` matches `Track1`). Next capture must save responses (status, headers, masked body) and cover player by ID, accounts, type lists, settings and a duplicate `isidempotent` posting. |
 
 ### P0.A External confirmations (in parallel)
 | ID | Task |
 |---|---|
 | P0.A.1 | Toast: sandbox, alt payment type GUIDs, static API keys (sandbox/prod), Orders webhook subscription (O-09), plus O-18, O-25–O-28, O-33 (O-23, O-24 closed 24 Nov 2026) |
-| P0.A.2 | Aristocrat: nConnect test env, service account, test players/cards (O-05), plus O-01–O-04, O-13, O-15, O-29, O-34–O-37 |
+| P0.A.2 | Aristocrat: nConnect test env, service account, test players/cards (O-05), plus O-01–O-04, O-13, O-15, O-29, O-34–O-39. Sandbox Swagger received 2 Dec 2026 (P0.S.6). |
 | P0.A.3 | ECL: O-10, O-12, O-17, O-19–O-21, O-30–O-32; ECL approval of D-19 (PIN-protected players) |
 | P0.A.4 | ECL IT: DMZ VMs ×3, PostgreSQL, reverse proxy/WAF, public cert, Toast IP allow-list, jump box |
 
@@ -157,7 +160,7 @@ traceability matrix covers every item used by the Phase 1 handlers, or each miss
 | ID | Task |
 |---|---|
 | P0.C.1 | ✅ 24 Nov 2026 (`Contracts.Toast/Loyalty`, `/Tender`; specs re-verified by SHA-256) – 📄 DTOs for INQUIRE, SEARCH_CONFIG, SEARCH, RETRIEVE_PAYMENTS, REDEEM from the pinned specs only, plus an empty RETRIEVE_DISCOUNTS reply (no discounts offered; T-39) |
-| P0.C.2 | 📄 nConnect token, player search, accounts, idempotent POST (only page-verified calls). **Token done 24 Nov 2026** (`Adapters.NConnect/Auth`: password grant per p. 17, in-memory cache, background renewal, bearer handler). ⛔ Search, accounts, posting: O-34 (JSON shapes), O-35 (host/version), O-36, O-13; also needs network access to the test env. |
+| P0.C.2 | 📄 nConnect token, player search, accounts, idempotent POST (only page-verified calls). **Token done 24 Nov 2026** (`Adapters.NConnect/Auth`: password grant per p. 17, in-memory cache, background renewal, bearer handler; `BaseUrl` option added for the v1 sandbox base, O-35). **Unblocked by the Swagger (§4):** DTOs for `PlayerInfo`, `PlayerProfile`, `PlayerAccountBalance`, `PlayerAccount`, `PlayerBalance`, `PlayerStop`, `Transaction`, `PropertySetting`, `PropertyAccount`, `PropertyTransactionType`, `PlayerCard` (V-8), and the GET calls for player by ID, cards, accounts, settings, account/transaction types. AccountType / TransactionType codes become per-property configuration (no defaults), so O-36 / O-13 block go-live values, not code. Card-swipe and printed-number search verified (V-2, V-6). ⛔ Name / phone / email search (O-38), swipe-data format (O-15), POST response and idempotency (O-39, O-34), errors (O-04); running it end to end needs network access to the sandbox host. |
 | P0.C.3 | Deploy to the DEV server behind the reverse proxy (TLS 1.2+, no 3xx). Run INQUIRE + REDEEM from the Toast sandbox. Log whether TENDER_RETRIEVE_DISCOUNTS arrives (T-40). |
 | P0.C.4 | Measure latency per hop. Write the per-request time budget (O-08) as a D-xx. |
 
@@ -173,7 +176,7 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 | P1.1.2 | Ports + `IPlayerSystemResolver` (keyed DI) |
 | P1.1.3 | In-memory fake adapter |
 | P1.1.4 | Abstract `PlayerSystemContractTests` |
-| P1.1.5 | Per-property config model: routing, PlayerSystem key, alt-payment GUID → tender kind, outlet → CompLocId, eligibility defaults, policy flags |
+| P1.1.5 | Per-property config model: routing, PlayerSystem key, alt-payment GUID → tender kind, outlet → CompLocId, nConnect AccountType for Point / Comp (O-36 closed: sandbox `"1"` / `"2"`, string) and TransactionType for each posting kind (O-13), eligibility defaults, policy flags |
 | P1.1.6 | Options validation + startup validation (unknown key, tenders on a non-idempotent adapter) |
 | P1.1.7 | Opaque token service with a versioned key ring (D5). Algorithm chosen and recorded as D-xx. |
 
@@ -189,21 +192,22 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 | P1.2.7 | Webhook inbox (dedupe on event guid), orders store (upsert by order GUID), reconciliation tables |
 | P1.2.8 | Initial migration + migration bundle. DB integration tests (approach from P0.B.1). |
 
-### P1.3 nConnect adapter (each task 📄 against list C)
+### P1.3 nConnect adapter (each task 📄 against list C and `spec-traceability.md` §4)
 | ID | Task |
 |---|---|
 | P1.3.1 | Options + typed client |
 | P1.3.2 | Token provider with background renewal (⛔ O-03 for timing) |
 | P1.3.3 | Polly v8: ~2 s attempt timeout, GET retry with jitter, POST retry only idempotent, breaker, background bulkhead (limits ⛔ O-29) |
-| P1.3.4 | Player search + 301 merge handling (⛔ O-15) |
-| P1.3.5 | Profile/accounts + validation flags (PinProtected → reject per D-19) |
-| P1.3.6 | PropertyInfo/Setting cache (PointsPerDollar, EndOfDay, TimeZone). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
-| P1.3.7 | Idempotent POST 201/200 (⛔ O-13 TransactionType/sign) |
-| P1.3.8 | FindPosting by ExternalTransactionId. Timeout returns Unknown. |
+| P1.3.4 | Player search + 301 merge handling (CardSwipe / IdPrintedOnCard syntax verified, V-6; ⛔ O-15 swipe-data format, O-38 name search, O-04 301 format). Name mapping from `PlayerProfile.FirstName` / `LastName1` (`LastName2` use to be agreed in UC-01). |
+| P1.3.5 | Profile/accounts + validation flags (PinProtected → reject per D-19): `GET PlayerInfo/{playerId}`, `…/Accounts`, `…/PlayerStop`; flags and fields per §4 N-07…N-09 |
+| P1.3.6 | Property cache: `propertyinfo/Setting/{settingName}` (PointsPerDollar, ⛔ O-37 setting name), `propertyinfo/Profile` (TimeZone), EndOfDay (⛔ O-37 source). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
+| P1.3.7 | Idempotent POST (⛔ O-39 `isidempotent` and status codes, O-13 TransactionType/sign, O-34 response body). `Amount` is a JSON double: convert from `Money` explicitly and test the cents. |
+| P1.3.8 | FindPosting by ExternalTransactionId (`…/Accounts/{accountId}/Transactions/ExternalTransactions/{id}` → `Array[Transaction]`; ⛔ O-34 not-found behavior). Timeout returns Unknown. |
 | P1.3.9 | Error mapper → PlayerSystemError (⛔ O-04; undocumented → SystemUnavailable) |
-| P1.3.10 | Daily-limit pre-check capability (⛔ O-02; off until confirmed) |
+| P1.3.10 | Daily-limit pre-check capability (⛔ O-02: candidate data is `PlayerBalance.AccountLimitBalances` + `propertyinfo/ClubRanks` RankLimits; off until confirmed) |
 | P1.3.11 | DI registration + metrics/tracing/redaction decorators |
-| P1.3.12 | WireMock simulator built from the documented examples. Contract suite green. |
+| P1.3.12 | WireMock simulator built from the Swagger models (§4) and the documented PDF examples. Contract suite green. |
+| P1.3.13 | Startup / sync check: read `propertyinfo/Accounts` and `propertyinfo/TransactionType`; alert and refuse tenders if a configured AccountType / TransactionType code is missing or inactive. Match the AccountType by both code and `AccountName`. `AccountActive` may be absent: V-5 did not return it, so treat absent as unknown and log it, not as inactive. |
 
 ### P1.4 Toast inbound pipeline
 | ID | Task |
@@ -319,7 +323,7 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### Indicative sequence (staffing not assumed)
 Wk 1–2 P0 · 3 P1.1–P1.3 · 4 P1.3–P1.5 · 5 P1.6–P1.7 · 6 P1.8 · 7 P1.9, P1.12 · 8 P1.10, P1.11, P1.13 · 9 P1.14.1–5 · 10 UAT + pilot.
 Critical path: P0.S (matrix) + Toast/nConnect access → adapter → tender handlers → certification.
-Answers to O-04, O-13, O-15, O-18, O-26, O-27 are needed by week 4.
+Answers to O-04, O-13, O-15, O-18, O-26, O-27, O-38, O-39 are needed by week 4.
 
 ## Phase 2 – Kentucky property (coarse)
 P2.1 Kentucky onboarding (⛔ O-12) · P2.2 Finance report sign-off · P2.3 Second player-system adapter only if O-21 names one.

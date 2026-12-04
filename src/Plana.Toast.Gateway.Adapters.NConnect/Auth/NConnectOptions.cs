@@ -9,6 +9,12 @@ public sealed class NConnectOptions
     /// <summary>Configuration section name.</summary>
     public const string SectionName = "NConnect";
 
+    /// <summary>
+    /// API base, absolute HTTPS URI ending in <c>/</c>, including the version segment (p. 15, N-05: <c>…/api/vX/</c>).
+    /// Resource paths (e.g. <c>PlayerInfo/{id}</c>) are resolved relative to it.
+    /// </summary>
+    public Uri? BaseUrl { get; set; }
+
     /// <summary>Authorization (token) endpoint, absolute HTTPS URI provided at registration (p. 17, item #6).</summary>
     public Uri? TokenEndpoint { get; set; }
 
