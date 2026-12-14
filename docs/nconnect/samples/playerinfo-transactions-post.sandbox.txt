@@ -1,0 +1,40 @@
+nConnect sandbox, 14 Dec 2026 (V-13). Idempotent posting test on a sandbox test player's Comps account.
+Player ID and account ID masked; everything else verbatim. Bearer token omitted.
+
+--- 1. Debit (Withdraw), first send -------------------------------------------
+POST /ATI.nConnectOasis/api/v1/playerinfo/<playerId>/Transactions?isidempotent=true
+Content-Type: application/json
+
+{"AccountId":"<comps accountId>","AccountType":"2","TransactionType":"5","ExternalTransactionId":"PLO39D261214145705","Amount":1.00,"Comment":"Plana O-39 sandbox idempotency test"}
+
+HTTP/1.1 201 Created
+Content-Type: text/plain; charset=utf-8
+Location: https://3p-wallet-svc3.dev.local:50143/ati.nconnectoasis/api/v1/playerinfo/<playerId>/transactions/278705
+
+Transaction added.
+
+Comps balance: 0.00 -> -1.00
+
+--- 2. Same request again (same ExternalTransactionId) -----------------------
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Location: https://3p-wallet-svc3.dev.local:50143/ati.nconnectoasis/api/v1/playerinfo/<playerId>/transactions/278705
+
+Transaction added.
+
+Comps balance: still -1.00 (not posted twice)
+
+--- 3. Credit (Deposit) reversing the debit, sent twice -----------------------
+{"AccountId":"<comps accountId>","AccountType":"2","TransactionType":"2","ExternalTransactionId":"PLO39C261214145722","Amount":1.00,"ReferenceTransactionId":"278705","Comment":"Plana O-39 sandbox test: reverse debit 278705"}
+
+1st: HTTP/1.1 201 Created, Location .../transactions/278706, body "Transaction added."
+2nd: HTTP/1.1 200 OK,      Location .../transactions/278706, body "Transaction added."
+
+Comps balance: -1.00 -> 0.00 (posted once)
+
+--- Notes ---------------------------------------------------------------------
+- The body is plain text, not JSON. The OASIS TransactionId is only in the Location header (last path segment),
+  and a duplicate returns the original TransactionId.
+- GET on the Location URL returns an IIS HTML 404 (route does not exist).
+- GET .../Accounts/<accountId>/Transactions/ExternalTransactions/PLO39D261214145705 returned 401 (permission not granted).
+- An earlier attempt with TransactionType "4" was rejected with 400 E10201 and nothing was posted (see errors.sandbox.json).

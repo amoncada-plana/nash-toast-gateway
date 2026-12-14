@@ -1,0 +1,47 @@
+[
+  {
+    "PlayerAccount": [
+      {
+        "AccountId": "<masked, 6 digits, ends 16>",
+        "AccountName": "Points",
+        "AccountType": "1",
+        "ExpirationDays": 0,
+        "AccountActiveField": true,
+        "AccountOwnership": true
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 17>",
+        "AccountName": "Comps",
+        "AccountType": "2",
+        "ExpirationDays": 0,
+        "AccountActiveField": true,
+        "AccountOwnership": true
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 81>",
+        "AccountName": "Promo",
+        "AccountType": "4",
+        "ExpirationDays": 0,
+        "AccountActiveField": true,
+        "AccountOwnership": true
+      }
+    ],
+    "PlayerBalance": [
+      {
+        "AccountId": "<masked, 6 digits, ends 16>",
+        "AccountFrozenDate": null,
+        "AccountBalance": 0.0
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 17>",
+        "AccountFrozenDate": null,
+        "AccountBalance": 0.0
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 81>",
+        "AccountFrozenDate": null,
+        "AccountBalance": 0.00
+      }
+    ]
+  }
+]
