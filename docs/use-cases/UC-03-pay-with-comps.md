@@ -54,7 +54,7 @@ Same as UC-02, with these differences:
 - Comps bank on the player account; expiration is managed in OASIS (no gateway logic).
 - Tax paid by comps pending O-10.
 - Comps never pay tips: TENDER_GRATUITY always rejected and REDEEM `tipAmount` ignored (D-12).
-- Gaming day from OASIS (EndOfDay / TimeZone), not Toast businessDate.
+- Gaming day from OASIS (EndOfDay / TimeZone: settings `TimeRollover` and `Server.TimeZone`, V-14, O-37), not Toast businessDate.
 - Mobile-app offers already arrive as comp balance; no OASIS offers / coupons handling.
 
 ## Field mapping

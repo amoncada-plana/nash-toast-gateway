@@ -55,7 +55,7 @@ use only what Toast officially documents · every rule configurable per property
 - nConnect debits/credits use `PlayerInfo/{playerId}/Transactions?isidempotent=true` with a unique
   ExternalTransactionId (max 20 chars). After a timeout, look the posting up by ExternalTransactionId; never blind-retry.
   (`isidempotent` is not in the sandbox Swagger but works: 201 new / 200 duplicate, only for Deposit and Withdraw
-  types, V-13. The lookup is refused to the sandbox client today (O-44); whether recovery may re-send the same
+  types, V-13. The lookup works since V-14 (404 E20041 = not posted); whether recovery may re-send the same
   idempotent POST is O-45: don't change this rule until it is decided.)
 - Credits always carry ReferenceTransactionId = original debit. Refunds never go to cash.
 - The OASIS daily comp limit is enforced by OASIS; the gateway maps "patron is over limit" to a staff message.
@@ -128,7 +128,11 @@ use only what Toast officially documents · every rule configurable per property
   types from `configuration/accounttypestransactiontypes` (Deposit `"2"`, Withdraw `"5"`, V-9); idempotent POST
   returns `text/plain` with the TransactionId only in `Location` (V-13); error bodies `{ErrorCode, ErrorDescription,
   AdditionalInformation}` or HTML (`samples/errors.sandbox.json`). The server certificate needs the Aristocrat nConnect
-  Root CA (O-43); several reads return 401 for the sandbox client (O-44).
+  Root CA (O-43).
+- Verified by V-14 (14 Dec 2026, after Aristocrat granted the permissions, O-44 closed): ExternalTransactions lookup
+  (array; no match 404 E20041), transaction lists, `propertyinfo/TransactionType` (Redeem `"4"`, Withdraw `"5"`),
+  settings by name: `PtsPerDollar`, `TimeRollover`, `Server.TimeZone` (O-37). nConnect date-times are server local time.
+  Read settings only by name: the full `propertyinfo/Setting` list contains credentials (O-46); never log or store it.
 - Verified by manual sandbox calls (`docs/nconnect/README.md` V-1…V-8, `spec-traceability.md` §5): token flow with
   sandbox Realm `urn:nC_realm`, `$search=IdPrintedOnCard=…`, `$search=CardSwipe=…` (V-6),
   `playerinfo/{playerId}/PlayerStop`, and `propertyinfo/Accounts` (V-5: Points AccountType `"1"`, Comps `"2"`).

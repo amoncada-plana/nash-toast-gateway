@@ -1,0 +1,106 @@
+{
+  "_note": "nConnect sandbox, 14 Dec 2026 (V-14). Reads of the V-13 test postings on a test player's Comps account after Aristocrat granted the missing permissions. Player ID and account ID masked; everything else verbatim. All four calls: 200 OK, application/json; charset=utf-8. CreateDateTime is server local time (Server.TimeZone = Pacific Standard Time; posted 14:57 UTC) with no offset. Amount is signed on reads (Withdraw -1.00, Deposit +1.00) although both were posted with a positive Amount. ReferenceTransactionId was sent on the Deposit but is not returned. AccountId is an empty string in the per-player list.",
+  "GET api/v1/PlayerInfo/<playerId>/Accounts/<accountId>/Transactions/ExternalTransactions/PLO39D261214145705":
+  [
+    {
+      "AccountId": "<masked comps accountId>",
+      "TransactionId": "278705",
+      "TransactionType": "5",
+      "ExternalTransactionId": "PLO39D261214145705",
+      "Amount": -1.00,
+      "Comment": "Plana O-39 sandbox idempotency test",
+      "CreateDateTime": "2026-12-14T06:57:06.227",
+      "UserId": "1409",
+      "SyncWithMaster": false,
+      "AccountName": "Comps",
+      "AccountType": "2",
+      "IsAutomaticFundTransfer": false
+    }
+  ]
+  ,
+  "GET api/v1/PlayerInfo/<playerId>/Accounts/<accountId>/Transactions/278705":
+  {
+    "AccountId": "<masked comps accountId>",
+    "TransactionId": "278705",
+    "TransactionType": "5",
+    "ExternalTransactionId": "PLO39D261214145705",
+    "Amount": -1.00,
+    "Comment": "Plana O-39 sandbox idempotency test",
+    "CreateDateTime": "2026-12-14T06:57:06.227",
+    "UserId": "1409",
+    "SyncWithMaster": false,
+    "AccountName": "Comps",
+    "AccountType": "2",
+    "IsAutomaticFundTransfer": false
+  }
+  ,
+  "GET api/v1/PlayerInfo/<playerId>/Accounts/<accountId>/Transactions":
+  {
+    "Items": [
+      {
+        "AccountId": "<masked comps accountId>",
+        "TransactionId": "278706",
+        "TransactionType": "2",
+        "ExternalTransactionId": "PLO39C261214145722",
+        "Amount": 1.00,
+        "Comment": "Plana O-39 sandbox test: reverse debit 278705",
+        "CreateDateTime": "2026-12-14T06:57:22.95",
+        "UserId": "1409",
+        "SyncWithMaster": false,
+        "AccountName": "Comps",
+        "AccountType": "2",
+        "IsAutomaticFundTransfer": false
+      },
+      {
+        "AccountId": "<masked comps accountId>",
+        "TransactionId": "278705",
+        "TransactionType": "5",
+        "ExternalTransactionId": "PLO39D261214145705",
+        "Amount": -1.00,
+        "Comment": "Plana O-39 sandbox idempotency test",
+        "CreateDateTime": "2026-12-14T06:57:06.227",
+        "UserId": "1409",
+        "SyncWithMaster": false,
+        "AccountName": "Comps",
+        "AccountType": "2",
+        "IsAutomaticFundTransfer": false
+      }
+    ],
+    "NextPageLink": "https://3p-wallet-svc3.dev.local:50143/ATI.nConnectOasis/api/v1/PlayerInfo/<playerId>/Accounts/<accountId>/Transactions?$skip=278705"
+  }
+  ,
+  "GET api/v1/PlayerInfo/<playerId>/Transactions":
+  {
+    "Items": [
+      {
+        "AccountId": "",
+        "TransactionId": "278706",
+        "TransactionType": "2",
+        "ExternalTransactionId": "PLO39C261214145722",
+        "Amount": 1.00,
+        "Comment": "Plana O-39 sandbox test: reverse debit 278705",
+        "CreateDateTime": "2026-12-14T06:57:22.95",
+        "UserId": "1409",
+        "SyncWithMaster": false,
+        "AccountName": "Comps",
+        "AccountType": "2",
+        "IsAutomaticFundTransfer": false
+      },
+      {
+        "AccountId": "",
+        "TransactionId": "278705",
+        "TransactionType": "5",
+        "ExternalTransactionId": "PLO39D261214145705",
+        "Amount": -1.00,
+        "Comment": "Plana O-39 sandbox idempotency test",
+        "CreateDateTime": "2026-12-14T06:57:06.227",
+        "UserId": "1409",
+        "SyncWithMaster": false,
+        "AccountName": "Comps",
+        "AccountType": "2",
+        "IsAutomaticFundTransfer": false
+      }
+    ],
+    "NextPageLink": "https://3p-wallet-svc3.dev.local:50143/ATI.nConnectOasis/api/v1/PlayerInfo/<playerId>/Transactions?$skip=278705"
+  }
+}
