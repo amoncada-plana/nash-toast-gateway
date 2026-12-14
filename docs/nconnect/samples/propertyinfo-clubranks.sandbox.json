@@ -1,0 +1,900 @@
+[
+  {
+    "RankId": 0,
+    "RankName": "Evergreen",
+    "RankLimits": [
+      {
+        "RankLimitId": 1,
+        "AccountType": 4,
+        "Amount": 500.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 2,
+        "AccountType": 4,
+        "Amount": 100000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 9,
+        "AccountType": 4,
+        "Amount": 40000.0000,
+        "TransactionType": 16
+      },
+      {
+        "RankLimitId": 13,
+        "AccountType": 4,
+        "Amount": 200000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 16
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 17,
+        "AccountType": 4,
+        "Amount": 1.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 21,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 25,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 11
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 29,
+        "AccountType": 3,
+        "Amount": 1.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 33,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 37,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 41,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 45,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 49,
+        "AccountType": 1,
+        "Amount": 999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 50,
+        "AccountType": 1,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 51,
+        "AccountType": 2,
+        "Amount": 2000000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 52,
+        "AccountType": 2,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 81,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 86,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 91,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 96,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 101,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 106,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      }
+    ],
+    "EndValue": 2499,
+    "ClubId": 1,
+    "RankAssessments": [
+      {
+        "AssessmentId": 2,
+        "RankAssessmentId": 17,
+        "RankId": 0,
+        "ValueType": "Flat",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 3,
+        "RankAssessmentId": 21,
+        "RankId": 0,
+        "ValueType": "Multiplier",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 4,
+        "RankAssessmentId": 25,
+        "RankId": 0,
+        "ValueType": "Multiplier",
+        "Value": 0.0000,
+        "TextValue": ""
+      }
+    ]
+  },
+  {
+    "RankId": 1,
+    "RankName": "Pine",
+    "RankLimits": [
+      {
+        "RankLimitId": 3,
+        "AccountType": 4,
+        "Amount": 500.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 4,
+        "AccountType": 4,
+        "Amount": 100000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 10,
+        "AccountType": 4,
+        "Amount": 40000.0000,
+        "TransactionType": 16
+      },
+      {
+        "RankLimitId": 14,
+        "AccountType": 4,
+        "Amount": 200000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 16
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 18,
+        "AccountType": 4,
+        "Amount": 1.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 22,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 26,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 11
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 30,
+        "AccountType": 3,
+        "Amount": 1.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 34,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 38,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 42,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 46,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 53,
+        "AccountType": 1,
+        "Amount": 999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 54,
+        "AccountType": 1,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 55,
+        "AccountType": 2,
+        "Amount": 2000000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 56,
+        "AccountType": 2,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 82,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 87,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 92,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 97,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 102,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 107,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      }
+    ],
+    "EndValue": 24999,
+    "StartValue": 2500,
+    "ClubId": 1,
+    "CompsMultiplier": 1.50,
+    "RankAssessments": [
+      {
+        "AssessmentId": 2,
+        "RankAssessmentId": 18,
+        "RankId": 1,
+        "ValueType": "Flat",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 3,
+        "RankAssessmentId": 22,
+        "RankId": 1,
+        "ValueType": "Multiplier",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 4,
+        "RankAssessmentId": 26,
+        "RankId": 1,
+        "ValueType": "Multiplier",
+        "Value": 1.5000,
+        "TextValue": ""
+      }
+    ]
+  },
+  {
+    "RankId": 2,
+    "RankName": "Sequoia",
+    "RankLimits": [
+      {
+        "RankLimitId": 5,
+        "AccountType": 4,
+        "Amount": 500.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 6,
+        "AccountType": 4,
+        "Amount": 100000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 11,
+        "AccountType": 4,
+        "Amount": 40000.0000,
+        "TransactionType": 16
+      },
+      {
+        "RankLimitId": 15,
+        "AccountType": 4,
+        "Amount": 200000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 16
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 19,
+        "AccountType": 4,
+        "Amount": 1.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 23,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 27,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 11
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 31,
+        "AccountType": 3,
+        "Amount": 1.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 35,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 39,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 43,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 47,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 57,
+        "AccountType": 1,
+        "Amount": 999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 58,
+        "AccountType": 1,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 59,
+        "AccountType": 2,
+        "Amount": 2000000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 60,
+        "AccountType": 2,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 83,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 88,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 93,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 98,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 103,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 108,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      }
+    ],
+    "EndValue": 74999,
+    "StartValue": 25000,
+    "ClubId": 1,
+    "CompsMultiplier": 1.75,
+    "RankAssessments": [
+      {
+        "AssessmentId": 2,
+        "RankAssessmentId": 19,
+        "RankId": 2,
+        "ValueType": "Flat",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 3,
+        "RankAssessmentId": 23,
+        "RankId": 2,
+        "ValueType": "Multiplier",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 4,
+        "RankAssessmentId": 27,
+        "RankId": 2,
+        "ValueType": "Multiplier",
+        "Value": 1.7500,
+        "TextValue": ""
+      }
+    ]
+  },
+  {
+    "RankId": 3,
+    "RankName": "Hyperion",
+    "RankLimits": [
+      {
+        "RankLimitId": 7,
+        "AccountType": 4,
+        "Amount": 500.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 8,
+        "AccountType": 4,
+        "Amount": 100000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 12,
+        "AccountType": 4,
+        "Amount": 40000.0000,
+        "TransactionType": 16
+      },
+      {
+        "RankLimitId": 16,
+        "AccountType": 4,
+        "Amount": 200000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 16
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 20,
+        "AccountType": 4,
+        "Amount": 1.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 24,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 28,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 11
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 32,
+        "AccountType": 3,
+        "Amount": 1.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 36,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 40,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 44,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 48,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 61,
+        "AccountType": 1,
+        "Amount": 999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 62,
+        "AccountType": 1,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 63,
+        "AccountType": 2,
+        "Amount": 2000000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 64,
+        "AccountType": 2,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 84,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 89,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 94,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 99,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 104,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 109,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      }
+    ],
+    "EndValue": 149999,
+    "StartValue": 75000,
+    "ClubId": 1,
+    "CompsMultiplier": 2.00,
+    "RankAssessments": [
+      {
+        "AssessmentId": 2,
+        "RankAssessmentId": 20,
+        "RankId": 3,
+        "ValueType": "Flat",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 3,
+        "RankAssessmentId": 24,
+        "RankId": 3,
+        "ValueType": "Multiplier",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 4,
+        "RankAssessmentId": 28,
+        "RankId": 3,
+        "ValueType": "Multiplier",
+        "Value": 2.0000,
+        "TextValue": ""
+      }
+    ]
+  },
+  {
+    "RankId": 4,
+    "RankName": "Raven",
+    "RankLimits": [
+      {
+        "RankLimitId": 65,
+        "AccountType": 1,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 66,
+        "AccountType": 1,
+        "Amount": 999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 67,
+        "AccountType": 2,
+        "Amount": 200000.0000,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 68,
+        "AccountType": 2,
+        "Amount": 2000000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 4
+      },
+      {
+        "RankLimitId": 69,
+        "AccountType": 4,
+        "Amount": 500.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 70,
+        "AccountType": 4,
+        "Amount": 100000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 71,
+        "AccountType": 4,
+        "Amount": 3000.0000,
+        "TransactionType": 16
+      },
+      {
+        "RankLimitId": 72,
+        "AccountType": 4,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 16
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 73,
+        "AccountType": 4,
+        "Amount": 1.0000,
+        "TransactionType": 15
+      },
+      {
+        "RankLimitId": 74,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 75,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 11
+      },
+      {
+        "IsMinLimit": true,
+        "RankLimitId": 76,
+        "AccountType": 3,
+        "Amount": 1.0000,
+        "TransactionType": 11
+      },
+      {
+        "RankLimitId": 77,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 78,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 12
+      },
+      {
+        "RankLimitId": 79,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 80,
+        "AccountType": 3,
+        "Amount": 3000.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 14
+      },
+      {
+        "RankLimitId": 85,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 90,
+        "AccountType": 10,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 95,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 100,
+        "AccountType": 11,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 105,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "TransactionType": 5
+      },
+      {
+        "RankLimitId": 110,
+        "AccountType": 12,
+        "Amount": 999999999.0000,
+        "IsDailyLimit": true,
+        "TransactionType": 5
+      }
+    ],
+    "EndValue": 2147483647,
+    "StartValue": 150000,
+    "ClubId": 1,
+    "CompsMultiplier": 2.00,
+    "RankAssessments": [
+      {
+        "AssessmentId": 2,
+        "RankAssessmentId": 33,
+        "RankId": 4,
+        "ValueType": "Flat",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 3,
+        "RankAssessmentId": 34,
+        "RankId": 4,
+        "ValueType": "Multiplier",
+        "Value": 0.0000,
+        "TextValue": ""
+      },
+      {
+        "AssessmentId": 4,
+        "RankAssessmentId": 35,
+        "RankId": 4,
+        "ValueType": "Multiplier",
+        "Value": 2.0000,
+        "TextValue": ""
+      }
+    ]
+  }
+]

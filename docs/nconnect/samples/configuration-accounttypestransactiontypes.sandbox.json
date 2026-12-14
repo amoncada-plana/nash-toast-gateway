@@ -1,0 +1,438 @@
+[
+  {
+    "AccountName": "Points",
+    "AccountType": "1",
+    "CurrencyCode": "",
+    "AllowNegative": true,
+    "Transactions": [
+      {
+        "TransactionName": "Reward",
+        "TransactionType": "1",
+        "TransactionDescription": "Add units to an account as a reward for play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Transaction Adjustment",
+        "TransactionType": "3",
+        "TransactionDescription": "Add or deduct units from an account by a Property employee",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Expire",
+        "TransactionType": "6",
+        "TransactionDescription": "Deduct unused units from an account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Void",
+        "TransactionType": "7",
+        "TransactionDescription": "Reverse a transaction",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "CEP In",
+        "TransactionType": "13",
+        "TransactionDescription": "Cashable Promo downloaded to an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "NCEP In",
+        "TransactionType": "15",
+        "TransactionDescription": "NonCashable Promo downloaded to an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      }
+    ]
+  },
+  {
+    "AccountName": "Comps",
+    "AccountType": "2",
+    "CurrencyCode": "",
+    "AllowNegative": true,
+    "Transactions": [
+      {
+        "TransactionName": "Reward",
+        "TransactionType": "1",
+        "TransactionDescription": "Add units to an account as a reward for play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Transaction Adjustment",
+        "TransactionType": "3",
+        "TransactionDescription": "Add or deduct units from an account by a Property employee",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Expire",
+        "TransactionType": "6",
+        "TransactionDescription": "Deduct unused units from an account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Void",
+        "TransactionType": "7",
+        "TransactionDescription": "Reverse a transaction",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      }
+    ]
+  },
+  {
+    "AccountName": "Cash",
+    "AccountType": "3",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Reward",
+        "TransactionType": "1",
+        "TransactionDescription": "Add units to an account as a reward for play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Transaction Adjustment",
+        "TransactionType": "3",
+        "TransactionDescription": "Add or deduct units from an account by a Property employee",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Void",
+        "TransactionType": "7",
+        "TransactionDescription": "Reverse a transaction",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "WAT In",
+        "TransactionType": "11",
+        "TransactionDescription": "Cash downloaded to an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "WAT Out",
+        "TransactionType": "12",
+        "TransactionDescription": "Cash uploaded from an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "CEP Out",
+        "TransactionType": "14",
+        "TransactionDescription": "Cashable Promo uploaded from an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Partial WAT Out",
+        "TransactionType": "32769",
+        "TransactionDescription": "Partial Cash Uploaded from Machine",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Partial CEP Out",
+        "TransactionType": "32770",
+        "TransactionDescription": "Partial CEP Credits Uploaded from Machine",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Auto CEP Out",
+        "TransactionType": "32771",
+        "TransactionDescription": "CEP Credits Up transferred automatically",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Auto WAT Out",
+        "TransactionType": "32772",
+        "TransactionDescription": "Cash transferred automatically",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Cash Out WAT",
+        "TransactionType": "32774",
+        "TransactionDescription": "Cash Uploaded from Machine to PBT Account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Cash Out CEP",
+        "TransactionType": "32775",
+        "TransactionDescription": "CEP Credits Uploaded from Machine to PBT Account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      }
+    ]
+  },
+  {
+    "AccountName": "Promo",
+    "AccountType": "4",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Reward",
+        "TransactionType": "1",
+        "TransactionDescription": "Add units to an account as a reward for play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Transaction Adjustment",
+        "TransactionType": "3",
+        "TransactionDescription": "Add or deduct units from an account by a Property employee",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Expire",
+        "TransactionType": "6",
+        "TransactionDescription": "Deduct unused units from an account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Void",
+        "TransactionType": "7",
+        "TransactionDescription": "Reverse a transaction",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "NCEP In",
+        "TransactionType": "15",
+        "TransactionDescription": "NonCashable Promo downloaded to an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "NCEP Out",
+        "TransactionType": "16",
+        "TransactionDescription": "NonCashable Promo uploaded from an EGM",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Auto NCEP Out",
+        "TransactionType": "32773",
+        "TransactionDescription": "Promo Credits Up transferred automatically",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Cash Out NCEP",
+        "TransactionType": "32776",
+        "TransactionDescription": "Promo Credits Uploaded from Machine to PBT Account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      }
+    ]
+  },
+  {
+    "AccountName": "Discretionary",
+    "AccountType": "5",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Reward",
+        "TransactionType": "1",
+        "TransactionDescription": "Add units to an account as a reward for play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 0
+      },
+      {
+        "TransactionName": "Transaction Adjustment",
+        "TransactionType": "3",
+        "TransactionDescription": "Add or deduct units from an account by a Property employee",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Expire",
+        "TransactionType": "6",
+        "TransactionDescription": "Deduct unused units from an account",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 1
+      },
+      {
+        "TransactionName": "Void",
+        "TransactionType": "7",
+        "TransactionDescription": "Reverse a transaction",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      }
+    ]
+  },
+  {
+    "AccountName": "Folio",
+    "AccountType": "9",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      },
+      {
+        "TransactionName": "TransferAcknowledge",
+        "TransactionType": "18",
+        "TransactionDescription": "Acknowledgement received from external credit provider.",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 2
+      }
+    ]
+  },
+  {
+    "AccountName": "Everi",
+    "AccountType": "10",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      }
+    ]
+  },
+  {
+    "AccountName": "Sightline",
+    "AccountType": "11",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      }
+    ]
+  },
+  {
+    "AccountName": "Bravo",
+    "AccountType": "12",
+    "CurrencyCode": "",
+    "Transactions": [
+      {
+        "TransactionName": "Deposit",
+        "TransactionType": "2",
+        "TransactionDescription": "Add units to an account, not as a result of play",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      },
+      {
+        "TransactionName": "Withdraw",
+        "TransactionType": "5",
+        "TransactionDescription": "Deduct units from an account for nothing in exchange",
+        "TransactionTypeActive": true,
+        "TransactionEffect": 3
+      }
+    ]
+  }
+]
