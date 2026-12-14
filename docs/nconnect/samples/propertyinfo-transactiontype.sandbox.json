@@ -1,0 +1,158 @@
+[
+  {
+    "TransactionName": "Reward",
+    "TransactionType": "1",
+    "TransactionDescription": "Add units to an account as a reward for play",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Deposit",
+    "TransactionType": "2",
+    "TransactionDescription": "Add units to an account, not as a result of play",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Transaction Adjustment",
+    "TransactionType": "3",
+    "TransactionDescription": "Add or deduct units from an account by a Property employee",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Redeem",
+    "TransactionType": "4",
+    "TransactionDescription": "Deduct units from an account in exchange for something",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Withdraw",
+    "TransactionType": "5",
+    "TransactionDescription": "Deduct units from an account for nothing in exchange",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Expire",
+    "TransactionType": "6",
+    "TransactionDescription": "Deduct unused units from an account",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Void",
+    "TransactionType": "7",
+    "TransactionDescription": "Reverse a transaction",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Payment",
+    "TransactionType": "8",
+    "TransactionDescription": "Reduce the balance on an account",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Consolidate",
+    "TransactionType": "9",
+    "TransactionDescription": "Combine the balances on accounts or instruments",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Transfer",
+    "TransactionType": "10",
+    "TransactionDescription": "Move a balance from one account to another account",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "WAT In",
+    "TransactionType": "11",
+    "TransactionDescription": "Cash downloaded to an EGM",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "WAT Out",
+    "TransactionType": "12",
+    "TransactionDescription": "Cash uploaded from an EGM",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "CEP In",
+    "TransactionType": "13",
+    "TransactionDescription": "Cashable Promo downloaded to an EGM",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "CEP Out",
+    "TransactionType": "14",
+    "TransactionDescription": "Cashable Promo uploaded from an EGM",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "NCEP In",
+    "TransactionType": "15",
+    "TransactionDescription": "NonCashable Promo downloaded to an EGM",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "NCEP Out",
+    "TransactionType": "16",
+    "TransactionDescription": "NonCashable Promo uploaded from an EGM",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Settle",
+    "TransactionType": "17",
+    "TransactionDescription": "Add or deduct units from an account to reflect the finalized amo",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "TransferAcknowledge",
+    "TransactionType": "18",
+    "TransactionDescription": "Acknowledgement received from external credit provider.",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Partial WAT Out",
+    "TransactionType": "32769",
+    "TransactionDescription": "Partial Cash Uploaded from Machine",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Partial CEP Out",
+    "TransactionType": "32770",
+    "TransactionDescription": "Partial CEP Credits Uploaded from Machine",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Auto CEP Out",
+    "TransactionType": "32771",
+    "TransactionDescription": "CEP Credits Up transferred automatically",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Auto WAT Out",
+    "TransactionType": "32772",
+    "TransactionDescription": "Cash transferred automatically",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Auto NCEP Out",
+    "TransactionType": "32773",
+    "TransactionDescription": "Promo Credits Up transferred automatically",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Cash Out WAT",
+    "TransactionType": "32774",
+    "TransactionDescription": "Cash Uploaded from Machine to PBT Account",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Cash Out CEP",
+    "TransactionType": "32775",
+    "TransactionDescription": "CEP Credits Uploaded from Machine to PBT Account",
+    "TransactionTypeActive": true
+  },
+  {
+    "TransactionName": "Cash Out NCEP",
+    "TransactionType": "32776",
+    "TransactionDescription": "Promo Credits Uploaded from Machine to PBT Account",
+    "TransactionTypeActive": true
+  }
+]
