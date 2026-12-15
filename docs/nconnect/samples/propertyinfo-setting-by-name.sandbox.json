@@ -1,0 +1,14 @@
+{
+  "_note": "nConnect sandbox, 14 Dec 2026 (V-14). GET api/v1/propertyinfo/Setting/{settingName}: 200 OK, application/json; charset=utf-8, one object. Unknown name: 404 E30152 (errors.sandbox.json). The full list (GET api/v1/propertyinfo/Setting, 1,191 entries, ~73 KB) is NOT recorded: it returns secret values in clear text (O-46).",
+  "GET api/v1/propertyinfo/Setting/PtsPerDollar": {"SettingName":"PtsPerDollar","SettingValue":"400"},
+  "GET api/v1/propertyinfo/Setting/TimeRollover": {"SettingName":"TimeRollover","SettingValue":"3:00 AM"},
+  "GET api/v1/propertyinfo/Setting/Server.TimeZone": {"SettingName":"Server.TimeZone","SettingValue":"Pacific Standard Time"},
+  "Also in the full list (values as of 14 Dec 2026)": [
+    {"SettingName": "PtsInDailyLimit", "SettingValue": "200000"},
+    {"SettingName": "TimeLastRollover", "SettingValue": "12/14/2026 3:00:50 AM"},
+    {"SettingName": "RTLastRollover", "SettingValue": "12/14/2026 3:00:53 AM"},
+    {"SettingName": "NegativeCompBalanceAllowAtClubBooth", "SettingValue": "Y"},
+    {"SettingName": "NegativePointBalanceAllowAtClubBooth", "SettingValue": "Y"},
+    {"SettingName": "MinimumPointsToRedeem", "SettingValue": "10"}
+  ]
+}

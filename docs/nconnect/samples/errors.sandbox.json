@@ -1,0 +1,77 @@
+{
+  "_note": "nConnect sandbox error responses, 11-14 Dec 2026 (V-9, V-11, V-13, V-14). Status line and Content-Type as received; bodies verbatim except where marked. Player IDs and stack traces are not recorded.",
+  "examples": [
+    {
+      "call": "GET api/v1/playerinfo?$search=CardSwipe=<no match>  (also Phone=, Email= with no match)",
+      "status": "404 Player not found.",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E20040", "ErrorDescription": "Player not found.", "AdditionalInformation": ""}
+    },
+    {
+      "call": "GET api/v1/playerinfo/<unknown playerId>",
+      "status": "404 Player or PlayerById(s) not found.",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E20041", "ErrorDescription": "Player or PlayerById(s) not found.", "AdditionalInformation": ""}
+    },
+    {
+      "call": "GET api/v1/playerinfo/<existing playerId>/PlayerStop  (player with no stop; same code for /PlayerLink, /Email, /Phone with no data)",
+      "status": "404 Player or PlayerStop(s) not found.",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E20041", "ErrorDescription": "Player or PlayerStop(s) not found.", "AdditionalInformation": ""}
+    },
+    {
+      "call": "GET api/v1/playerinfo/<unknown playerId>/Accounts",
+      "status": "400",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E10101", "ErrorDescription": "Player does not exist in system.", "AdditionalInformation": ""}
+    },
+    {
+      "call": "POST api/v1/PlayerInfo/<playerId>/Transactions?isidempotent=true with TransactionType \"4\" on the Comps account",
+      "status": "400 Idempotent transactions for points and comps are only supported for deposit and withdraw transaction types.",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E10201", "ErrorDescription": "Idempotent transactions for points and comps are only supported for deposit and withdraw transaction types.", "AdditionalInformation": ""}
+    },
+    {
+      "call": "GET api/v1/PlayerInfo/<playerId>/Accounts/<accountId>/Transactions/ExternalTransactions/<unknown externalTransactionId>  (V-14, 14 Dec 2026)",
+      "status": "404 Player or account Id:<accountId> or external transaction Id:<id>(s) not found.",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E20041", "ErrorDescription": "Player or account Id:<accountId> or external transaction Id:<id>(s) not found.", "AdditionalInformation": ""}
+    },
+    {
+      "call": "GET api/v1/propertyinfo/Setting/<unknown settingName>  (V-14, 14 Dec 2026)",
+      "status": "404 Property Settings Not Found",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"ErrorCode": "E30152", "ErrorDescription": "Property Settings Not Found", "AdditionalInformation": ""}
+    },
+    {
+      "call": "Any call whose permission is not granted to the token (e.g. GET api/v1/propertyinfo/AccountTypeTransactionTypes, still refused after V-14); also an expired token",
+      "status": "401 Unauthorized",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"Message": "Authorization has been denied for this request."}
+    },
+    {
+      "call": "Any call without an Authorization header",
+      "status": "401",
+      "contentType": "not recorded",
+      "body": "not recorded"
+    },
+    {
+      "call": "Any call while the nConnect database login failed (11 Dec 2026)",
+      "status": "500 Internal Server Error",
+      "contentType": "application/json; charset=utf-8",
+      "body": {"Message": "An error has occurred.", "ExceptionMessage": "Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication.", "ExceptionType": "System.Data.SqlClient.SqlException", "StackTrace": "<removed: full server stack trace is returned to the caller>"}
+    },
+    {
+      "call": "Any call while the nConnect site was stopped (12 Dec 2026)",
+      "status": "503 Service Unavailable (Server: Microsoft-HTTPAPI/2.0)",
+      "contentType": "text/html; charset=us-ascii",
+      "body": "<HTML page: 'HTTP Error 503. The service is unavailable.'>"
+    },
+    {
+      "call": "GET the URL from a posting's Location header (api/v1/playerinfo/<playerId>/transactions/<transactionId>)",
+      "status": "404 Not Found",
+      "contentType": "text/html",
+      "body": "<IIS HTML page: '404 - File or directory not found.'>"
+    }
+  ]
+}

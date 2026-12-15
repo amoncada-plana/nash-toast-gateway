@@ -1,0 +1,6 @@
+{
+  "access_token": "<masked JWT; HS256; claims: iss http://identityserver.v2.thinktecture.com/samples, aud urn:nC_realm, nbf/exp 86400 s apart, scope urn:nC_realm, role [...permission names]>",
+  "token_type": "urn:ietf:params:oauth:token-type:jwt",
+  "expires_in": 86399,
+  "refresh_token": null
+}

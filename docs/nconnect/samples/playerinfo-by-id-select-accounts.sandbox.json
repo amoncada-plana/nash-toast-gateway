@@ -1,0 +1,66 @@
+{
+  "PlayerID": "<masked, last 4: 9790>",
+  "PlayerProfile": {
+    "FirstName": "<masked>",
+    "LastName1": "<masked>",
+    "PreferredName": "<masked>",
+    "FullName": "<masked>",
+    "PlayerRank": "0",
+    "RankName": "Evergreen",
+    "BirthDate": "<masked, format: 1996-01-09T00:00:00>",
+    "GenderType": "M",
+    "PlayerProperty": "1",
+    "JunketRepId": "-1",
+    "RegisteredDateTime": "2026-11-12T00:00:00",
+    "RegisteredEmployee": "1376",
+    "PlayerActive": true,
+    "GUID": "<masked, 32 hex chars, no dashes>",
+    "ExternalSystemId": null,
+    "SourceCode": "nC_client"
+  },
+  "PlayerAccountBalance": {
+    "PlayerAccount": [
+      {
+        "AccountId": "<masked, 6 digits, ends 16>",
+        "AccountName": "Points",
+        "AccountType": "1",
+        "ExpirationDays": 0,
+        "AccountActiveField": true,
+        "AccountOwnership": true
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 17>",
+        "AccountName": "Comps",
+        "AccountType": "2",
+        "ExpirationDays": 0,
+        "AccountActiveField": true,
+        "AccountOwnership": true
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 81>",
+        "AccountName": "Promo",
+        "AccountType": "4",
+        "ExpirationDays": 0,
+        "AccountActiveField": true,
+        "AccountOwnership": true
+      }
+    ],
+    "PlayerBalance": [
+      {
+        "AccountId": "<masked, 6 digits, ends 16>",
+        "AccountFrozenDate": null,
+        "AccountBalance": 0.0
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 17>",
+        "AccountFrozenDate": null,
+        "AccountBalance": 0.0
+      },
+      {
+        "AccountId": "<masked, 6 digits, ends 81>",
+        "AccountFrozenDate": null,
+        "AccountBalance": 0.0000
+      }
+    ]
+  }
+}

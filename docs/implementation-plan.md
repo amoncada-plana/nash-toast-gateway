@@ -87,7 +87,7 @@ Page refs exist only for D-04/D-05 (pp. 105, 119-120, 164-167, 172) and D-07 (p.
 - Profile: `PlayerInfo/{id}?$select=accounts`, PreferredName, Tier field name
 - Validation flags: PlayerActive, PlayerStop, IdLost, IdActive + expiry, AccountFrozen, PlayerPrivacy, PinProtected
 - Balances: AccountBalance, AccountAvailability, AccountLimitBalance / RunningTotal (O-02), account type identifiers (Point vs Comp)
-- `PropertyInfo/Setting`: PointsPerDollar, EndOfDay, TimeZone
+- `PropertyInfo/Setting/{settingName}`: `PtsPerDollar`, `TimeRollover` (EndOfDay), `Server.TimeZone` (sandbox V-14, O-37)
 - Posting body: TransactionType, Amount sign (O-13), Comment max length, CompLocId, ReferenceTransactionId, audit-user field, GamingDate field
 - `…/Transactions/ExternalTransactions/{id}` lookup: path, 404 semantics
 - HTTP 301 merged-player response format
@@ -196,12 +196,12 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 | ID | Task |
 |---|---|
 | P1.3.1 | Options + typed client |
-| P1.3.2 | Token provider with background renewal (⛔ O-03 for timing) |
+| P1.3.2 | Token provider with background renewal (O-03 closed for the sandbox: `expires_in` 86399, V-10) |
 | P1.3.3 | Polly v8: ~2 s attempt timeout, GET retry with jitter, POST retry only idempotent, breaker, background bulkhead (limits ⛔ O-29) |
-| P1.3.4 | Player search + 301 merge handling (CardSwipe / IdPrintedOnCard syntax verified, V-6; ⛔ O-15 swipe-data format, O-38 name search, O-04 301 format). Name mapping from `PlayerProfile.FirstName` / `LastName1` (`LastName2` use to be agreed in UC-01). |
+| P1.3.4 | Player search + 301 merge handling (CardSwipe / IdPrintedOnCard syntax verified, V-6; ⛔ O-15 swipe-data format, O-04 301 format; O-38 closed by V-11). Name mapping from `PlayerProfile.FirstName` / `LastName1` (`LastName2` use to be agreed in UC-01). |
 | P1.3.5 | Profile/accounts + validation flags (PinProtected → reject per D-19): `GET PlayerInfo/{playerId}`, `…/Accounts`, `…/PlayerStop`; flags and fields per §4 N-07…N-09 |
-| P1.3.6 | Property cache: `propertyinfo/Setting/{settingName}` (PointsPerDollar, ⛔ O-37 setting name), `propertyinfo/Profile` (TimeZone), EndOfDay (⛔ O-37 source). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
-| P1.3.7 | Idempotent POST (⛔ O-39 `isidempotent` and status codes, O-13 TransactionType/sign, O-34 response body). `Amount` is a JSON double: convert from `Money` explicitly and test the cents. |
+| P1.3.6 | Property cache: `propertyinfo/Setting/{settingName}` for `PtsPerDollar` (PointsPerDollar), `TimeRollover` (EndOfDay) and `Server.TimeZone` (Windows time-zone ID; `Profile.TimeZone` is empty in the sandbox). Setting names from V-14; ⚠ O-37 awaits Aristocrat's confirmation that `TimeRollover` is the gaming-day boundary. Read by name only, never the full list (O-46). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
+| P1.3.7 | Idempotent POST (O-39 closed, V-13: 201 / 200, TransactionId from `Location`, Withdraw `"5"` / Deposit `"2"`, positive Amount; ⛔ O-42 limits, O-45 timeout recovery, O-13 CompLocId). `Amount` is a JSON double: convert from `Money` explicitly and test the cents. |
 | P1.3.8 | FindPosting by ExternalTransactionId (`…/Accounts/{accountId}/Transactions/ExternalTransactions/{id}` → `Array[Transaction]`; ⛔ O-34 not-found behavior). Timeout returns Unknown. |
 | P1.3.9 | Error mapper → PlayerSystemError (⛔ O-04; undocumented → SystemUnavailable) |
 | P1.3.10 | Daily-limit pre-check capability (⛔ O-02: candidate data is `PlayerBalance.AccountLimitBalances` + `propertyinfo/ClubRanks` RankLimits; off until confirmed) |

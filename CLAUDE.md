@@ -54,9 +54,12 @@ use only what Toast officially documents · every rule configurable per property
   (unique index in the ledger); a replay returns the stored response.
 - nConnect debits/credits use `PlayerInfo/{playerId}/Transactions?isidempotent=true` with a unique
   ExternalTransactionId (max 20 chars). After a timeout, look the posting up by ExternalTransactionId; never blind-retry.
-  (`isidempotent` is in the PDF but not in the sandbox Swagger: O-39.)
+  (`isidempotent` is not in the sandbox Swagger but works: 201 new / 200 duplicate, only for Deposit and Withdraw
+  types, V-13. The lookup works since V-14 (404 E20041 = not posted); whether recovery may re-send the same
+  idempotent POST is O-45: don't change this rule until it is decided.)
 - Credits always carry ReferenceTransactionId = original debit. Refunds never go to cash.
 - The OASIS daily comp limit is enforced by OASIS; the gateway maps "patron is over limit" to a staff message.
+  (Under question: the rank limits are on TransactionType 4, but postings must be Withdraw 5: O-42.)
 - nConnect token is renewed in the background (assume ~60 s lifetime); never fetched on the hot path.
 - nConnect per-call timeout ~2 s; the whole Toast request must fit in 5 s including retries.
 - Toast handlers never wait on a Toast API call: menus, configuration and employees are synced to PostgreSQL.
@@ -117,8 +120,19 @@ use only what Toast officially documents · every rule configurable per property
   PropertyInfo routes are lowercase `/api/v1/propertyinfo/...`. Swagger is the source for paths, field names and
   types; the PDF for behavior Swagger doesn't describe. If they conflict, don't pick one: it is an open item.
 - Not documented in Swagger (don't assume): token endpoint and grant type, `$search` and the CardSwipe /
-  IdPrintedOnCard search fields (O-38), `isidempotent` (O-39), the transaction POST response body, 301 and error
+  IdPrintedOnCard search fields (verified: O-38 closed), `isidempotent` (verified: O-39 closed), the transaction POST response body (verified, V-13), 301 and error
   responses (only 200 and 204 are listed).
+- Verified by sandbox calls V-9…V-13 (11–14 Dec 2026, `docs/nconnect/README.md`): token `expires_in` 86399 (24 h),
+  `token_type` `urn:ietf:params:oauth:token-type:jwt` (V-10); name / phone / email `$search` (an unknown search field
+  returns every player, V-11); player `Accounts` and `$select=accounts` (`AccountBalance` only, V-11); transaction
+  types from `configuration/accounttypestransactiontypes` (Deposit `"2"`, Withdraw `"5"`, V-9); idempotent POST
+  returns `text/plain` with the TransactionId only in `Location` (V-13); error bodies `{ErrorCode, ErrorDescription,
+  AdditionalInformation}` or HTML (`samples/errors.sandbox.json`). The server certificate needs the Aristocrat nConnect
+  Root CA (O-43).
+- Verified by V-14 (14 Dec 2026, after Aristocrat granted the permissions, O-44 closed): ExternalTransactions lookup
+  (array; no match 404 E20041), transaction lists, `propertyinfo/TransactionType` (Redeem `"4"`, Withdraw `"5"`),
+  settings by name: `PtsPerDollar`, `TimeRollover`, `Server.TimeZone` (O-37). nConnect date-times are server local time.
+  Read settings only by name: the full `propertyinfo/Setting` list contains credentials (O-46); never log or store it.
 - Verified by manual sandbox calls (`docs/nconnect/README.md` V-1…V-8, `spec-traceability.md` §5): token flow with
   sandbox Realm `urn:nC_realm`, `$search=IdPrintedOnCard=…`, `$search=CardSwipe=…` (V-6),
   `playerinfo/{playerId}/PlayerStop`, and `propertyinfo/Accounts` (V-5: Points AccountType `"1"`, Comps `"2"`).

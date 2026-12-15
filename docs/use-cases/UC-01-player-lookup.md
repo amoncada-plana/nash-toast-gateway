@@ -6,7 +6,7 @@
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`); Tender API 0.1.0 search (`POST /toast/tender`) |
 | Decisions | D-01, D-02, D-03, D-08, D-09, D-11, D-19, D-20, D-22, D-23, D-30, D-32, D-37 |
-| Open items | O-04, O-15, O-16, O-23, O-24, O-28, O-38 (closed: O-07 → D-19, O-11 → D-11, O-14 → D-20, O-41 → D-37) |
+| Open items | O-04, O-15, O-16, O-23, O-24, O-28, O-37, O-43, O-46 (closed: O-07 → D-19, O-11 → D-11, O-14 → D-20, O-38 by V-11, O-41 → D-37, O-44 by V-14) |
 
 ## Goal
 Staff identify a casino player at the POS and see their points (with dollar equivalent) and comp dollars
@@ -31,7 +31,7 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 | Endpoint | Transaction type | Gateway behavior |
 |---|---|---|
 | `/toast/loyalty` | LOYALTY_INQUIRE | Main lookup by swipe, scan or keyed account number |
-| `/toast/loyalty` | LOYALTY_SEARCH | Name / phone / email search → nConnect `$search` per PDF; syntax not in the sandbox Swagger, O-38 (Toast only searches by these) |
+| `/toast/loyalty` | LOYALTY_SEARCH | Name / phone / email search → nConnect `$search=FirstName=` / `LastName=` / `Phone=` / `Email=` (verified V-11, O-38 closed; an unknown field returns every player, so only these names are used) (Toast only searches by these) |
 | `/toast/loyalty` | LOYALTY_REDEEM, LOYALTY_ACCRUE, LOYALTY_REVERSE | ACCEPT without posting (ACCRUE retries arrive with a new GUID) |
 | `/toast/loyalty` | LOYALTY_SIGNUP | Declined with ERROR_ACCOUNT_INVALID (enrollment at the Players Club, D-20) |
 | `/toast/loyalty` | LOYALTY_TRANSFER | Declined; documented response code per O-23 (not supported) |
@@ -50,7 +50,7 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
    (`PlayerInfo/{playerId}/Accounts`), stops (`…/PlayerStop`) and cards (`…/Card`, V-8) are separate calls, made in
    parallel after the search (O-08). The card checks use the card whose `Track1` matches the swiped value.
 5. Run player validation (below).
-6. Convert points to dollars with PointsPerDollar (cached from `propertyinfo/Setting/{settingName}`; setting name O-37).
+6. Convert points to dollars with PointsPerDollar (cached from `propertyinfo/Setting/PtsPerDollar`; setting name found by V-14, O-37).
 7. Return `accountInfo` (opaque identifier, preferred name), `pointsBalance` (formatted string), a summary text
    (e.g., `Comp $45.00 · Points 12,500 (≈ $12.50)`), `offers = []`, `redemptionLimit.maxRedemptions = 0`
    (0 = no offers; null would mean unlimited, D-32).
