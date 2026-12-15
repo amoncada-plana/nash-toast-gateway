@@ -5,8 +5,11 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Tender API 0.1.0 (`POST /toast/tender`), alternate payment type "Player Points" |
-| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29, D-36 |
-| Open items | O-01, O-04, O-08, O-10, O-13, O-16, O-17, O-18, O-25, O-32 |
+| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-14, D-19, D-22, D-23, D-24, D-27, D-28, D-29, D-36, D-38 (proposed) |
+| Open items | O-01, O-04, O-08, O-10, O-13, O-16, O-17, O-18, O-25, O-32, O-42, O-47, O-48 |
+
+> **On hold – pending D-38.** The tender flow below cannot be used with card swipe (D-02). It is kept unchanged until
+> ECL decides on D-38 (O-48). The proposed replacement is in "Alternative implementation (D-38, proposed)".
 
 ## Goal
 Staff apply the player's points as the "Player Points" tender to pay all or part of a check, combined
@@ -82,6 +85,31 @@ with any other tender on the same check (comps, cash, card, other). Points are a
 | check.displayNumber + outlet | Comment | Audit text |
 | Toast business date | GamingDate | Converted with restaurant timeZone, closeoutHour, OASIS cut-off |
 | — | TransactionId | Stored for refunds and reconciliation |
+
+## Alternative implementation (D-38, proposed)
+Not approved (O-48). Points are applied as a **check-level discount** through the Loyalty API instead of a tender.
+
+1. **Lookup:** staff swipe the card; LOYALTY_INQUIRE identifies and validates the player (UC-01).
+2. **Offer:** the gateway returns a points offer (`selectionType` CHECK, unique `identifier`). `amount` = lowest of the
+   points-eligible total (item tags, D-13) and the available points in $ (D-33, D-36), less any comp offer already
+   applied to the same items. If the amount is zero, no applicable offer is returned.
+3. **Apply:** staff select the offer and the POS applies it as a discount on the check. The rest, including tax and
+   tip, is paid with another payment method.
+4. **Re-check:** Toast sends LOYALTY_INQUIRE again at payment; the gateway recalculates the amount or rejects the offer.
+5. **LOYALTY_REDEEM** (when payment starts): replay check (D-23) → balance read again from OASIS (D-36) → ledger
+   PENDING → Withdraw `"5"` on the Point account, idempotent (D-05) → ledger POSTED.
+6. **Response:** always ACCEPT. A redemption that fails or is refused is returned in `rejectedRedemptions` with its
+   `appliedDiscountGuid`, and the POS removes it. A timeout towards nConnect follows D-05 / O-45.
+
+| Difference from the tender flow | Effect |
+|---|---|
+| Amount set by the gateway, not typed by staff | D-24 and O-18 do not apply; using less than the maximum is open (O-47) |
+| Discount applied before tax | Points cannot pay tax (O-10) |
+| A discount cannot pay a tip | The "points pay tips" flag (D-12) cannot be used |
+| Voids | LOYALTY_REVERSE instead of TENDER_REVERSE (UC-04) |
+
+**Pending confirmation** (email of 15 Dec 2026): O-48 approval, O-10 tax, O-47 partial use (ECL); O-15 swipe value
+format (Toast, partly answered 15 Dec 2026). Toast sources: `spec-traceability.md` T-41 to T-52.
 
 ## Data recorded (ledger)
 Toast order / check / payment / transaction GUIDs · ExternalTransactionId · OASIS TransactionId ·

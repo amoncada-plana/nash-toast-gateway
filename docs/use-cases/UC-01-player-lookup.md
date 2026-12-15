@@ -5,8 +5,12 @@
 | Status | In scope – must have |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`); Tender API 0.1.0 search (`POST /toast/tender`) |
-| Decisions | D-01, D-02, D-03, D-08, D-09, D-11, D-19, D-20, D-22, D-23, D-30, D-32, D-37 |
-| Open items | O-04, O-15, O-16, O-23, O-24, O-28, O-37, O-43, O-46 (closed: O-07 → D-19, O-11 → D-11, O-14 → D-20, O-38 by V-11, O-41 → D-37, O-44 by V-14) |
+| Decisions | D-01, D-02, D-03, D-08, D-09, D-11, D-19, D-20, D-22, D-23, D-30, D-32, D-37, D-38 (proposed) |
+| Open items | O-04, O-15, O-16, O-23, O-24, O-28, O-37, O-43, O-46, O-48 (closed: O-07 → D-19, O-11 → D-11, O-14 → D-20, O-38 by V-11, O-41 → D-37, O-44 by V-14) |
+
+> **D-38 proposed (15 Dec 2026, awaiting approval O-48).** The Tender API does not support card swipe (D-02), so the
+> TENDER_SEARCH_CONFIG and TENDER_SEARCH parts of this use case are **On hold – pending D-38**. Lookup by
+> LOYALTY_INQUIRE is not affected. See "Planned behavior under D-38".
 
 ## Goal
 Staff identify a casino player at the POS and see their points (with dollar equivalent) and comp dollars
@@ -19,7 +23,8 @@ without charging anything ("How much do I have?"). The same identification is re
 
 ## Trigger
 Staff tap **Rewards › Look Up Customer** and swipe the player card, or key in the account number where
-the property allows it. At payment time, staff select "Player Points" / "Player Comps" and swipe (TENDER_SEARCH).
+the property allows it. At payment time, staff select "Player Points" / "Player Comps" and swipe (TENDER_SEARCH;
+on hold – pending D-38, card swipe is not supported there).
 
 ## Preconditions
 - Toast-Restaurant-External-ID is on the allow-list and mapped to a property
@@ -32,11 +37,11 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 |---|---|---|
 | `/toast/loyalty` | LOYALTY_INQUIRE | Main lookup by swipe, scan or keyed account number |
 | `/toast/loyalty` | LOYALTY_SEARCH | Name / phone / email search → nConnect `$search=FirstName=` / `LastName=` / `Phone=` / `Email=` (verified V-11, O-38 closed; an unknown field returns every player, so only these names are used) (Toast only searches by these) |
-| `/toast/loyalty` | LOYALTY_REDEEM, LOYALTY_ACCRUE, LOYALTY_REVERSE | ACCEPT without posting (ACCRUE retries arrive with a new GUID) |
+| `/toast/loyalty` | LOYALTY_REDEEM, LOYALTY_ACCRUE, LOYALTY_REVERSE | ACCEPT without posting (ACCRUE retries arrive with a new GUID). REDEEM and REVERSE would post under D-38 (proposed), see below |
 | `/toast/loyalty` | LOYALTY_SIGNUP | Declined with ERROR_ACCOUNT_INVALID (enrollment at the Players Club, D-20) |
 | `/toast/loyalty` | LOYALTY_TRANSFER | Declined; documented response code per O-23 (not supported) |
-| `/toast/tender` | TENDER_SEARCH_CONFIG | Return `searchTermNames[]` (key, value, tenderPropertyType, maxLength): "Player Card" (+ "Account Number" where allowed). Toast displays only the first four. |
-| `/toast/tender` | TENDER_SEARCH | Resolve player from `swipeData` / `scanData` / `searchTerms`; return results with "Available" |
+| `/toast/tender` | TENDER_SEARCH_CONFIG | **On hold – pending D-38.** Return `searchTermNames[]` (key, value, tenderPropertyType, maxLength): "Player Card" (+ "Account Number" where allowed). Toast displays only the first four. |
+| `/toast/tender` | TENDER_SEARCH | **On hold – pending D-38.** Resolve player from `swipeData` / `scanData` / `searchTerms`; return results with "Available" |
 
 ## Main flow – LOYALTY_INQUIRE
 1. Middleware validates API key, restaurant and payload; sets correlation ID = Toast-Transaction-GUID.
@@ -57,10 +62,26 @@ the property allows it. At payment time, staff select "Player Points" / "Player 
 8. Toast shows the balances and attaches the player to the check (appliedLoyaltyInfo).
 
 ## Main flow – TENDER_SEARCH
+> On hold – pending D-38.
+
 1. Same middleware, routing, resolution and validation as above.
 2. Tender kind from Toast-Alternate-Payment-Type-GUID decides which balance is "Available":
    points (in $) for "Player Points", comp dollars for "Player Comps".
 3. Return `searchResults[]` with opaque `tenderIdentifier` and properties: Name, Tier (OASIS `PlayerProfile.RankName`; there is no "Tier" field, N-07), Available.
+
+## Planned behavior under D-38 (proposed, not approved)
+Replaces today's "ACCEPT without posting" only if O-48 is approved.
+
+| Transaction type | Planned gateway behavior |
+|---|---|
+| LOYALTY_INQUIRE | Lookup as above, plus `offers[]` for points and comps (`selectionType` CHECK, `amount` set by the gateway; UC-02, UC-03). `redemptionLimit.maxRedemptions` can no longer be 0 (D-32). Toast sends INQUIRE again during payment, with the offers already applied in `redemptions`; offers that are no longer valid go in `rejectedRedemptions`. |
+| LOYALTY_REDEEM | Debit OASIS (Withdraw `"5"`); always ACCEPT, failures in `rejectedRedemptions` (UC-02, UC-03) |
+| LOYALTY_REVERSE | Credit OASIS (Deposit `"2"`) only if the original transaction is a REDEEM posted by the gateway; otherwise ACCEPT without posting (UC-04) |
+| LOYALTY_ACCRUE | Unchanged: ACCEPT, never posted |
+
+Toast confirmed (15 Dec 2026) that the swiped value is sent as `loyaltyIdentifier`. Pending: its format, raw track data or
+digits only (O-15); Toast Developer Support says it is not documented, so it must be tested with a real card on a Toast
+device, as must whether later requests carry our identifier or the swiped value. Until that is known, treat `loyaltyIdentifier` as card swipe data: never log, store or return it.
 
 ## Player validation
 | Check | nConnect field | Result |
