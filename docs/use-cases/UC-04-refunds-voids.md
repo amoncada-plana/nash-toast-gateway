@@ -5,8 +5,11 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Tender API 0.1.0 TENDER_REVERSE; Orders webhook (`order_updated`); Orders API |
-| Decisions | D-04, D-05, D-10, D-15, D-22, D-23, D-25, D-27, D-29 |
-| Open items | O-01, O-04, O-09, O-13, O-19, O-26, O-27, O-29 |
+| Decisions | D-04, D-05, D-10, D-15, D-22, D-23, D-25, D-27, D-29, D-38 (proposed) |
+| Open items | O-01, O-04, O-09, O-13, O-19, O-26, O-27, O-29, O-48, O-49 |
+
+> **D-38 proposed (15 Dec 2026, awaiting approval O-48).** TENDER_REVERSE is **On hold – pending D-38**; its text is kept.
+> The refund safety net and nightly reconciliation stay in scope. See "Void path under D-38".
 
 ## Goal
 When a check or payment paid with points or comps is voided or refunded, the value goes back to the same
@@ -23,6 +26,8 @@ net and the nightly reconciliation.
 - **Systems:** Toast POS, gateway, Worker Service, OASIS via nConnect
 
 ## Main flow – TENDER_REVERSE
+> On hold – pending D-38.
+
 1. Middleware and idempotency check (same as UC-02). A resent reverse returns the stored response (D-23).
 2. Find the original REDEEM / GRATUITY in the ledger via `transactionToUpdate`.
 3. Unknown original → ERROR_TRANSACTION_DOES_NOT_EXIST.
@@ -32,6 +37,37 @@ net and the nightly reconciliation.
 7. `POST PlayerInfo/{playerId}/Transactions?isidempotent=true` (O-39) with the refund TransactionType (O-13),
    same account, ReferenceTransactionId = original OASIS TransactionId.
 8. Original marked REVERSED, credit POSTED; ACCEPT.
+
+## Void path under D-38 (proposed) – LOYALTY_REVERSE
+Not approved (O-48). Toast documents LOYALTY_REVERSE for a voided check, a voided item related to a redeem, and a
+changed payment.
+
+1. Replay check: Toast retries a failed REVERSE with the same Toast-Transaction-GUID; return the stored response (D-23).
+2. Find the original transaction in the ledger by `transactionId`.
+3. **Original is an ACCRUE → ACCEPT, nothing posted.** Toast's documented payment-change example (a tip added later)
+   reverses the accrue, not the redeem; a credit here would give value back for a check that is still paid.
+4. Original is a REDEEM → credit the redemptions listed in the request, or all of them if the list is absent. Each is
+   credited whole (D-15) and **only once per `appliedDiscountGuid`**, for the amount in the ledger: Toast's documented
+   sample lists the same redemption twice, and crediting each entry would double the refund. Deposit `"2"` on the same account, new ExternalTransactionId, ReferenceTransactionId =
+   original debit.
+5. Unknown original → ERROR_TRANSACTION_DOES_NOT_EXIST. Already reversed → stored response.
+
+To verify in the sandbox: whether voiding one item sends LOYALTY_REVERSE when the discount is check-level.
+
+**Refunds (not voids).** Requirement unchanged: the value goes back to the player's account, never as cash. Toast's
+loyalty docs do not mention refunds. Toast Developer Support (15 Dec 2026, O-49) says a refund triggers a reversal,
+followed by an accrual if it is partial, but not whether the **REDEEM** or only the **ACCRUE** is reversed:
+- REDEEM reversed → step 4 returns the value.
+- Only the ACCRUE reversed → step 3 applies, nothing is posted, and the value is **not** returned by the refund alone.
+  Toast's documented triggers point to this case: a payment change reverses the accrue, while a redeem is reversed by
+  voiding the check or a related item (T-48).
+
+Until this is confirmed, the safety net below (class E3) is to cover refunds. Toast also says that removing the loyalty
+discount from a reopened order sends the reversal. This could be the staff procedure to return points or comps, also
+when the discount covered the whole check or on a later business day (Plana assumption, scope §9), if ECL agrees and the
+sandbox confirms it.
+**Gap:** the safety net detects refunds on a *player tender payment*, which does not exist under D-38. If D-38 is approved, the
+detection and the matching in E1, E3, E4 and E6 must be redesigned around the discounts applied to the check.
 
 ## Refund safety net (intraday)
 1. `POST /toast/webhooks/orders`: verify Toast-Signature (HMAC-SHA256 over body + timestamp, per-subscription

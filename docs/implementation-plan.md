@@ -16,6 +16,13 @@ doc.toasttab.com (20 Nov 2026) found several conflicts between our own docs and 
 open items and plan tasks (D-17, O-22, reconciliation class E8, Phase 3).
 See the "Resolved by" lists under §B and §D.
 
+> **15 Dec 2026 – tender work on hold (proposed D-38).** Toast confirmed that the Tender API does not support card swipe
+> (D-02). D-38 proposes a Loyalty-only implementation and awaits ECL approval (**O-48**). Until then these tender work
+> items are **On hold – pending D-38**: P0.C.3 (tender REDEEM part), P1.4.1 (Tender DTO part), P1.7.4, P1.7.5,
+> P1.8.1–P1.8.8, P1.9.1, P1.9.2. No task is deleted. The WBS, sequence and estimates below are unchanged and will be
+> rebuilt once O-48 is approved, including the loyalty offers, REDEEM and REVERSE handlers (P1.7.1, P1.7.3) and
+> the refund detection and reconciliation matching (P1.9.4, P1.9.6, P1.10; O-49).
+
 ### Conventions
 - ID `P<phase>.<group>.<n>` · ⛔ = blocked by an open item · 🔒 = "Ask before" approval (NuGet, DB schema,
   Toast-facing contract, deploy/IIS/workflows) · 📄 = needs a traceability-matrix row before coding
@@ -142,9 +149,9 @@ traceability matrix covers every item used by the Phase 1 handlers, or each miss
 ### P0.A External confirmations (in parallel)
 | ID | Task |
 |---|---|
-| P0.A.1 | Toast: sandbox, alt payment type GUIDs, static API keys (sandbox/prod), Orders webhook subscription (O-09), plus O-18, O-25–O-28, O-33 (O-23, O-24 closed 24 Nov 2026) |
-| P0.A.2 | Aristocrat: nConnect test env, service account, test players/cards (O-05), plus O-01–O-04, O-13, O-15, O-29, O-34–O-39. Sandbox Swagger received 2 Dec 2026 (P0.S.6). |
-| P0.A.3 | ECL: O-10, O-12, O-17, O-19–O-21, O-30–O-32; ECL approval of D-19 (PIN-protected players) |
+| P0.A.1 | Toast: sandbox, alt payment type GUIDs, static API keys (sandbox/prod), Orders webhook subscription (O-09), plus O-15, O-18, O-25–O-28, O-33, O-49 (O-18, O-25, O-26 on hold – pending D-38; O-15 partly answered 15 Dec 2026, swipe value format not documented, to be tested in P0.C.3; O-49 partly answered by Toast Developer Support 15 Dec 2026, REDEEM or ACCRUE reversal still open) (O-23, O-24 closed 24 Nov 2026) |
+| P0.A.2 | Aristocrat: nConnect test env, service account, test players/cards (O-05), plus O-01–O-04, O-13, O-15, O-29, O-34–O-39, O-42 (high priority with O-02 under D-38). Sandbox Swagger received 2 Dec 2026 (P0.S.6). |
+| P0.A.3 | ECL: O-10, O-12, O-17, O-19–O-21, O-30–O-32; ECL approval of D-19 (PIN-protected players); **O-48 approval of D-38**, O-47 and the O-10 tax acceptance (asked by email 15 Dec 2026; call to be scheduled) |
 | P0.A.4 | ECL IT: DMZ VMs ×3, PostgreSQL, reverse proxy/WAF, public cert, Toast IP allow-list, jump box |
 
 ### P0.B Solution scaffold
@@ -161,7 +168,7 @@ traceability matrix covers every item used by the Phase 1 handlers, or each miss
 |---|---|
 | P0.C.1 | ✅ 24 Nov 2026 (`Contracts.Toast/Loyalty`, `/Tender`; specs re-verified by SHA-256) – 📄 DTOs for INQUIRE, SEARCH_CONFIG, SEARCH, RETRIEVE_PAYMENTS, REDEEM from the pinned specs only, plus an empty RETRIEVE_DISCOUNTS reply (no discounts offered; T-39) |
 | P0.C.2 | 📄 nConnect token, player search, accounts, idempotent POST (only page-verified calls). **Token done 24 Nov 2026** (`Adapters.NConnect/Auth`: password grant per p. 17, in-memory cache, background renewal, bearer handler; `BaseUrl` option added for the v1 sandbox base, O-35). **Unblocked by the Swagger (§4):** DTOs for `PlayerInfo`, `PlayerProfile`, `PlayerAccountBalance`, `PlayerAccount`, `PlayerBalance`, `PlayerStop`, `Transaction`, `PropertySetting`, `PropertyAccount`, `PropertyTransactionType`, `PlayerCard` (V-8), and the GET calls for player by ID, cards, accounts, settings, account/transaction types. AccountType / TransactionType codes become per-property configuration (no defaults), so O-36 / O-13 block go-live values, not code. Card-swipe and printed-number search verified (V-2, V-6). ⛔ Name / phone / email search (O-38), swipe-data format (O-15), POST response and idempotency (O-39, O-34), errors (O-04); running it end to end needs network access to the sandbox host. |
-| P0.C.3 | Deploy to the DEV server behind the reverse proxy (TLS 1.2+, no 3xx). Run INQUIRE + REDEEM from the Toast sandbox. Log whether TENDER_RETRIEVE_DISCOUNTS arrives (T-40). |
+| P0.C.3 | Deploy to the DEV server behind the reverse proxy (TLS 1.2+, no 3xx). Run INQUIRE + REDEEM from the Toast sandbox. Log whether TENDER_RETRIEVE_DISCOUNTS arrives (T-40). Swipe a Nash test card on a Toast device: record the format of `loyaltyIdentifier` (never the value) and whether later requests carry our identifier or the swiped value (O-15). If D-38 is approved: on a check with a loyalty discount, do a full refund, a partial refund and a discount removal after reopening, and record whether each LOYALTY_REVERSE `transactionId` is the REDEEM or the ACCRUE (O-49). |
 | P0.C.4 | Measure latency per hop. Write the per-request time budget (O-08) as a D-xx. |
 
 ---
