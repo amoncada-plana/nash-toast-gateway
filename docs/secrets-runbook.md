@@ -6,7 +6,7 @@ Who: Plana developers (DEV) and the ECL/Plana administrators of the SANDBOX-QA a
 | Kind | Examples | DEV | SANDBOX-QA / PROD |
 |---|---|---|---|
 | Endpoints and tuning (not secret) | nConnect host, token endpoint, Realm, Toast API host, timeouts | `appsettings.Development.json` | `appsettings.SandboxQa.json` / `appsettings.Production.json` (committed, reviewed in PRs) |
-| Business rules (not secret) | limits, lookup methods, tender GUIDs | PostgreSQL per-property config | PostgreSQL per-property config |
+| Business rules (not secret) | limits, lookup methods, tender GUIDs | `appsettings.Development.json`, section `Properties` (until PostgreSQL before UAT, D-40) | `appsettings.SandboxQa.json` / `appsettings.Production.json`, section `Properties` (same) |
 | Credentials | see §2 | `dotnet user-secrets` | DPAPI file `D:\PlanaGateway\config\secrets.dpapi` |
 | Private keys | IIS TLS certificate, any client certificate | dev certificate | `Cert:\LocalMachine\My`, non-exportable; config holds the thumbprint only |
 
@@ -20,7 +20,9 @@ set in the service's environment): `SandboxQa` or `Production`.
 | `NConnect:ClientId`, `NConnect:ClientSecret` | nConnect token (p. 17) | In use (`NConnectOptions`) |
 | `NConnect:Username`, `NConnect:Password` | nConnect service account (p. 17) | In use (`NConnectOptions`) |
 | `Toast:ClientId`, `Toast:ClientSecret` | Toast API client (P1.5.1) | Name provisional until the options class exists |
-| `Toast:InboundApiKey` | Toast → gateway static key (D-34) | Name provisional |
+| `Toast:InboundApiKey` | Toast → gateway static key (D-34), 32 to 255 characters | In use (`ToastInboundOptions`) |
+| `Toast:InboundApiKeyPrevious` | Previous key, only while Toast switches | In use; remove after the switch |
+| `PlayerToken:Keys:<id>:Key` | Opaque player token (D-42), 32 random bytes in Base64 | In use (`PlayerTokenOptions`) |
 | `Toast:WebhookSecrets:<subscription>` | Webhook HMAC (T-30) | Name provisional |
 | `ConnectionStrings:Gateway` | PostgreSQL | Name provisional; prefer Integrated Security where possible |
 
@@ -30,6 +32,10 @@ Keep this table in sync when an options class is added. Values are never logged;
 ```powershell
 dotnet user-secrets set "NConnect:ClientSecret" "<simulator value>" --project src/Plana.Toast.Gateway.Api
 dotnet user-secrets list --project src/Plana.Toast.Gateway.Api
+```
+To run the Api on DEV, also set `Toast:InboundApiKey` and `PlayerToken:Keys:1:Key`. New random value (32 bytes, Base64):
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 Api and Workers share the id `plana-toast-gateway`, so one set covers both. Only simulator (WireMock) and Toast sandbox
 values go on a laptop, never SANDBOX-QA or PROD credentials.
@@ -44,7 +50,9 @@ service user/password are the Aristocrat-issued sandbox values (ask the Plana le
    Administrators/SYSTEM (full) and the two identities (read)).
 3. For each key in §2: `.\deploy\Set-GatewaySecret.ps1 -Key 'NConnect:ClientSecret'` (value is prompted twice, hidden).
 4. Check: `.\deploy\Set-GatewaySecret.ps1 -List` (key names only).
-5. Recycle the app pool, restart the service, and check `/health`.
+5. As administrator, once: `New-EventLog -LogName Application -Source 'Plana Toast Gateway'` (warnings go to the Event Log),
+   and give the app pool identity write access to `D:\PlanaGateway\logs`.
+6. Recycle the app pool, restart the service, and check `/health`.
 
 The file can be decrypted only on the server that wrote it. A restored backup or a new VM must be re-provisioned (step 3);
 the file is not portable on purpose.
@@ -52,7 +60,10 @@ the file is not portable on purpose.
 ## 5. Rotation
 1. Get the new value from the issuer (Aristocrat, Toast) or generate it (inbound API key).
 2. `.\deploy\Set-GatewaySecret.ps1 -Key '<key>'`, then recycle the app pool and restart the service.
-3. For the inbound API key, agree a switch window with Toast (D-34).
+3. For the inbound API key, agree a switch window with Toast (D-34): put the old value in `Toast:InboundApiKeyPrevious`
+   during the window, then remove it.
+4. For the player-token key, add the new key under a new id, set `PlayerToken:CurrentKeyId` to it, and set
+   `PlayerToken:Keys:<old id>:AcceptUntil` to the end of the next business day (D-30). Remove the old key afterwards.
 
 ## 6. TLS certificate
 Import the PFX into `Cert:\LocalMachine\My` without the exportable flag, bind it in IIS, delete the PFX copy. If a

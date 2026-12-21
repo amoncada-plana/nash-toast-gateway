@@ -1,8 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
 using Plana.Toast.Gateway.Adapters.NConnect.Auth;
+using Plana.Toast.Gateway.Adapters.NConnect.Players;
+using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
+
+using Polly;
 
 namespace Plana.Toast.Gateway.Adapters.NConnect;
 
@@ -10,8 +15,9 @@ namespace Plana.Toast.Gateway.Adapters.NConnect;
 public static class NConnectServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers token renewal and the token cache. The caller binds the returned options builder to configuration,
-    /// e.g. <c>.BindConfiguration(NConnectOptions.SectionName)</c>. Options are validated at startup.
+    /// Registers token renewal, player lookup (key <c>NCONNECT</c>) and the settings refresh. The caller binds the
+    /// returned options builder to configuration, e.g. <c>.BindConfiguration(NConnectOptions.SectionName)</c>. Options
+    /// are validated at startup.
     /// </summary>
     public static OptionsBuilder<NConnectOptions> AddNConnectAdapter(this IServiceCollection services)
     {
@@ -27,6 +33,43 @@ public static class NConnectServiceCollectionExtensions
 
         services.AddHostedService<NConnectTokenRenewalService>();
 
+        services.AddHttpClient<NConnectClient>((sp, http) =>
+            {
+                http.BaseAddress = sp.GetRequiredService<IOptions<NConnectOptions>>().Value.BaseUrl;
+                http.Timeout = Timeout.InfiniteTimeSpan; // The resilience handler and the caller's deadline limit it.
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false, // A merged player answers 301: never follow it blindly (UC-01).
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            })
+            .RemoveAllLoggers() // The default loggers write the URL, which holds card data and player IDs.
+            .AddHttpMessageHandler<NConnectBearerHandler>()
+            .AddResilienceHandler("nconnect-reads", static (pipeline, context) => ConfigureReads(
+                pipeline, context.ServiceProvider.GetRequiredService<IOptions<NConnectOptions>>().Value.RequestTimeout));
+
+        services.TryAddSingleton<NConnectSettingsCache>();
+        services.AddHostedService<NConnectSettingsRefreshService>();
+        services.TryAddKeyedTransient<IPlayerLookup, NConnectPlayerLookup>(NConnectPlayerLookup.SystemKey);
+
         return services.AddOptions<NConnectOptions>().ValidateOnStart();
     }
+
+    /// <summary>Reads only (GET): one quick retry, circuit breaker, timeout per attempt.</summary>
+    internal static void ConfigureReads(ResiliencePipelineBuilder<HttpResponseMessage> pipeline, TimeSpan attemptTimeout) =>
+        pipeline
+            .AddRetry(new HttpRetryStrategyOptions
+            {
+                MaxRetryAttempts = 1,
+                Delay = TimeSpan.FromMilliseconds(100),
+                UseJitter = true,
+            })
+            .AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+            {
+                FailureRatio = 0.5,
+                MinimumThroughput = 10,
+                SamplingDuration = TimeSpan.FromSeconds(30),
+                BreakDuration = TimeSpan.FromSeconds(5),
+            })
+            .AddTimeout(attemptTimeout);
 }

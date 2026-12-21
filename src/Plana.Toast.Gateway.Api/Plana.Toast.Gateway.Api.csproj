@@ -1,10 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.EventLog" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Plana.Toast.Gateway.Application\Plana.Toast.Gateway.Application.csproj" />
     <ProjectReference Include="..\Plana.Toast.Gateway.Contracts.Toast\Plana.Toast.Gateway.Contracts.Toast.csproj" />
     <ProjectReference Include="..\Plana.Toast.Gateway.Infrastructure\Plana.Toast.Gateway.Infrastructure.csproj" />
     <ProjectReference Include="..\Plana.Toast.Gateway.Adapters.NConnect\Plana.Toast.Gateway.Adapters.NConnect.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Plana.Toast.Gateway.Api.Tests" />
   </ItemGroup>
 
   <PropertyGroup>

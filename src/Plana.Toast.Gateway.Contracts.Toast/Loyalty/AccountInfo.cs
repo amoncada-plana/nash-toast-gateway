@@ -31,4 +31,7 @@ public sealed record AccountInfo
     /// <summary>Formatted points balance (string, INQUIRE only, D-32).</summary>
     [JsonPropertyName("pointsBalance")]
     public string? PointsBalance { get; init; }
+
+    /// <summary>Never reveals personal data.</summary>
+    public override string ToString() => nameof(AccountInfo);
 }

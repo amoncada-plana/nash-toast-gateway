@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace Plana.Toast.Gateway.Contracts.Toast;
 
 /// <summary>
-/// Maps Toast enum wire names (e.g. <c>TENDER_REDEEM</c>) to and from the contract enums. The wire names come from
+/// Maps Toast enum wire names (e.g. <c>LOYALTY_REDEEM</c>) to and from the contract enums. The wire names come from
 /// each member's <see cref="JsonStringEnumMemberNameAttribute"/>, so JSON and header parsing share one source.
 /// </summary>
 public static class ToastWireNames

@@ -21,7 +21,7 @@ multi-call flows. Each property's configuration names its player system by a **s
 for now.
 
 ```
-Toast ──► Api (/toast/loyalty, /toast/tender) ──► Application handlers + rules engine
+Toast ──► Api (/toast/loyalty) ──► Application handlers + rules engine
                                                         │ depends only on ports
                                                         ▼
                                           Ports (IPlayerLookup, IPlayerBalances, IValuePosting)
@@ -50,7 +50,7 @@ Toast ──► Api (/toast/loyalty, /toast/tender) ──► Application handle
 | Facade only (e.g., `OasisFacade` used by handlers) | Simpler to call, but handlers stay bound to OASIS concepts, so swapping means rewriting them |
 | Generic connector `IConnector.Execute(string op, object payload)` | Stringly typed, no compile-time checks, hides real differences between systems, hard to test |
 | Runtime plugins (AssemblyLoadContext / MEF) | Versioning and security-review cost in the DMZ; every new system needs a release anyway |
-| Message bus / iPaaS on the hot path | Adds latency and infrastructure; Toast tender calls are synchronous with a 5 s cap |
+| Message bus / iPaaS on the hot path | Adds latency and infrastructure; Toast loyalty calls are synchronous with a 5 s cap |
 
 ## 4. System key and prefix convention
 Each player system has a short, upper-case **system key** that is used as a prefix everywhere the system
@@ -73,6 +73,11 @@ to 20 characters (D-05) and the ledger already records which system was used (`P
 
 ## 5. Port contracts
 Ports live in `src/Plana.Toast.Gateway.Application/Ports/PlayerSystem/`. They use only domain types.
+
+> **As built for UC-01 (15 Dec 2026):** lookup and balances are one port, `IPlayerLookup`, which returns a `PlayerSnapshot`
+> (profile, stops, card state, balances), so the adapter can make its calls in parallel (O-08). It has one method per way
+> to identify a player, plus `SearchAsync`. The code is the reference; the sketch below is the original design. Posting
+> ports come with UC-02.
 
 ```csharp
 public interface IPlayerLookup
@@ -116,8 +121,8 @@ public interface IPlayerSystemCapabilities
    200 means `Duplicate` (D-04, D-05).
 2. **Unknown is a valid result.** After a timeout the adapter returns `Unknown`, and the caller then calls
    `FindPostingAsync`. Never blind-retry a posting.
-3. **No idempotency, no tenders.** If an adapter reports `SupportsIdempotentPosting = false`, startup
-   validation refuses any property that routes tenders to it.
+3. **No idempotency, no payments with points or comps.** If an adapter reports `SupportsIdempotentPosting = false`, startup
+   validation refuses any property that offers points or comps through it.
 4. **Credits always reference the original debit.** Refunds never go to cash.
 5. **Money:** `decimal` dollars rounded half-even to cents; points as `long`. Points ↔ dollar conversion rules
    (O-16) stay in the rules engine, not in adapters.
@@ -126,7 +131,7 @@ public interface IPlayerSystemCapabilities
 
 ## 6. Error mapping in two layers
 ```
-vendor error ──(adapter, per system)──► PlayerSystemError ──(shared catalogue)──► Toast error code + staff message
+vendor error ──(adapter, per system)──► PlayerSystemError ──(shared catalogue)──► Toast error code or rejected redemption
 ```
 
 | `PlayerSystemError` | nConnect example (O-04 pending) | Toast mapping |
@@ -136,7 +141,7 @@ vendor error ──(adapter, per system)──► PlayerSystemError ──(share
 | `PlayerInactive` / `CardInvalid` | Inactive player, lost or expired card | Per catalogue |
 | `AccountFrozen` | Frozen account | Per catalogue |
 | `InsufficientBalance` | Insufficient balance | Per catalogue |
-| `OverDailyLimit` | "patron is over limit" (D-06) | `ERROR_UNABLE_TO_PROCESS_REASON` + staff message |
+| `OverDailyLimit` | "patron is over limit" (D-06) | Nothing posted; redemption in `rejectedRedemptions` (D-38) |
 | `SystemUnavailable` | Circuit open, 5xx, connection failure | Per catalogue |
 | `OutcomeUnknown` | Timeout on a posting | Triggers `FindPostingAsync` before any answer |
 
@@ -161,7 +166,7 @@ public static IServiceCollection AddNConnectPlayerSystem(this IServiceCollection
 - `IPlayerSystemResolver` (Application) reads `PlayerSystem` from the property configuration and resolves
   the keyed ports. Handlers ask the resolver; they never inject an adapter directly.
 - **Startup validation:** every property's `PlayerSystem` key must be registered, and its capabilities must
-  cover the tender kinds enabled for that property.
+  cover the offers (points, comps) enabled for that property.
 - Decorators for metrics, tracing and logging wrap the resolved ports and tag them with `player_system`.
 
 ## 8. Ledger and reconciliation
@@ -171,12 +176,12 @@ instead of OASIS-specific names.
 | Column | Meaning |
 |---|---|
 | `ProviderKey` | System key, e.g. `NCONNECT` |
-| `ProviderPlayerRef` | Masked / opaque player reference |
+| `ProviderPlayerId` | Player ID of the system, stored as it is and never logged (D-43): a masked value could not be used to post a credit |
 | `IdempotencyKey` | Gateway key sent to the system (nConnect: ExternalTransactionId) |
 | `ProviderTransactionId` | Transaction ID returned by the system (nConnect: OASIS TransactionId) |
 | `ProviderReferenceTransactionId` | Original debit for credits |
 
-The unique index on Toast-Transaction-GUID + Type + tenderIdentifier does not change. The nightly
+The unique index for Toast duplicates follows D-05 (no tenderIdentifier since D-38). The nightly
 reconciliation worker uses the same ports (`FindPostingAsync`, plus a future "list postings by business day"
 capability) and never calls nConnect directly.
 
@@ -214,7 +219,7 @@ approval.
 | Contract suite (`PlayerSystemContractTests`) | Same behavior from every adapter: Posted, Duplicate, timeout → Unknown → Find, each error code, credit references debit |
 | In-memory fake adapter | Drives the UC-01 to UC-04 handler tests and proves handlers work without nConnect |
 | Adapter tests vs WireMock | nConnect payloads, 301 merge handling, token renewal, timeouts |
-| Startup validation tests | Unknown system key, or a property with tenders routed to a non-idempotent adapter, both fail fast |
+| Startup validation tests | Unknown system key, or a property offering points or comps through a non-idempotent adapter, both fail fast |
 
 ## 12. Guardrails against over-engineering
 - Ship one adapter (`NCONNECT`). No plugin loading, no generic connector.

@@ -1,0 +1,73 @@
+using Plana.Toast.Gateway.Application.Common;
+using Plana.Toast.Gateway.Application.Configuration;
+using Plana.Toast.Gateway.Application.Loyalty;
+using Plana.Toast.Gateway.Application.Players;
+using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
+using Plana.Toast.Gateway.Contracts.Toast.Loyalty;
+using Plana.Toast.Gateway.Tests.Shared;
+
+namespace Plana.Toast.Gateway.Application.Tests.Loyalty;
+
+/// <summary>Loyalty handlers on the in-memory player system, with readable (not opaque) tokens.</summary>
+internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenService
+{
+    public const string Card = "123456789012345678";
+    public const string TransactionGuid = "22222222-2222-2222-2222-222222222222";
+
+    private readonly LoyaltyDispatcher _dispatcher;
+
+    public LoyaltyTestKit(PlayerSnapshot? player = null, ILoyaltyOfferProvider? offers = null)
+    {
+        Players.Add(Card, player ?? InMemoryPlayerLookup.Player(), printedNumber: "5550001");
+        var identification = new PlayerIdentification(this, this, new DigitsCardValueParser());
+        _dispatcher = new LoyaltyDispatcher(
+        [
+            new LoyaltyInquireHandler(identification, this, offers ?? new NoLoyaltyOffers()),
+            new LoyaltySearchHandler(this, this),
+            new LoyaltyRedeemHandler(),
+            new LoyaltyReverseHandler(),
+            new LoyaltyAccrueHandler(),
+            new LoyaltySignupHandler(),
+        ]);
+    }
+
+    public InMemoryPlayerLookup Players { get; } = new();
+
+    public PropertySettings Property { get; set; } = new()
+    {
+        Id = "nash",
+        PlayerSystem = InMemoryPlayerLookup.SystemKey,
+        KeyedAccountNumberAllowed = false,
+        PointsAccountType = "1",
+        CompsAccountType = "2",
+        BalanceDisplayTemplate = "Comp {Comp} · Points {Points} (≈ {PointsAsDollars})",
+    };
+
+    public Task<Result<LoyaltyTransactionResponse>> SendAsync(LoyaltyTransactionType type, LoyaltyTransaction? transaction = null) =>
+        _dispatcher.DispatchAsync(
+            type, new LoyaltyRequest(Property, TransactionGuid, transaction ?? new LoyaltyTransaction()), TestContext.Current.CancellationToken);
+
+    public Task<Result<LoyaltyTransactionResponse>> InquireAsync(string? identifier, params Redemption[] redemptions) =>
+        SendAsync(LoyaltyTransactionType.LoyaltyInquire, new LoyaltyTransaction
+        {
+            CheckTransactionInformation = new TransactionInformationCheck { LoyaltyIdentifier = identifier, Redemptions = redemptions },
+        });
+
+    public Task<Result<LoyaltyTransactionResponse>> SearchAsync(string lastName) =>
+        SendAsync(LoyaltyTransactionType.LoyaltySearch, new LoyaltyTransaction
+        {
+            SearchTransactionInformation = new TransactionInformationSearch { SearchCriteria = new AccountSearchCriteria { LastName = lastName } },
+        });
+
+    IPlayerLookup IPlayerSystemResolver.GetLookup(string playerSystem) => Players;
+
+    bool IPlayerTokenService.IsToken(string value) => value.StartsWith("pt.", StringComparison.Ordinal);
+
+    string IPlayerTokenService.Protect(PlayerToken token) =>
+        $"pt.{token.PropertyId}.{token.Player.PlayerSystem}.{token.Player.PlayerKey}.{token.Method}";
+
+    PlayerToken? IPlayerTokenService.Unprotect(string value) =>
+        value.Split('.') is ["pt", var property, var system, var key, var method]
+            ? new PlayerToken(property, new PlayerRef(system, key), Enum.Parse<PlayerLookupMethod>(method))
+            : null;
+}
