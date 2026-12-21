@@ -16,12 +16,10 @@ doc.toasttab.com (20 Nov 2026) found several conflicts between our own docs and 
 open items and plan tasks (D-17, O-22, reconciliation class E8, Phase 3).
 See the "Resolved by" lists under §B and §D.
 
-> **15 Dec 2026 – tender work on hold (proposed D-38).** Toast confirmed that the Tender API does not support card swipe
-> (D-02). D-38 proposes a Loyalty-only implementation and awaits ECL approval (**O-48**). Until then these tender work
-> items are **On hold – pending D-38**: P0.C.3 (tender REDEEM part), P1.4.1 (Tender DTO part), P1.7.4, P1.7.5,
-> P1.8.1–P1.8.8, P1.9.1, P1.9.2. No task is deleted. The WBS, sequence and estimates below are unchanged and will be
-> rebuilt once O-48 is approved, including the loyalty offers, REDEEM and REVERSE handlers (P1.7.1, P1.7.3) and
-> the refund detection and reconciliation matching (P1.9.4, P1.9.6, P1.10; O-49).
+> **16 Dec 2026 – Loyalty-only (D-38 accepted, O-48 closed).** Toast confirmed that the Tender API does not support card
+> swipe (D-02), so points and comps go through the Loyalty API. Tender-only tasks are marked **Dropped (D-38)** and the
+> others are reworded; IDs are kept. The sequence and estimates below have **not** been recalculated yet. Sections A–E
+> are the November review record and still describe the tender design.
 
 ### Conventions
 - ID `P<phase>.<group>.<n>` · ⛔ = blocked by an open item · 🔒 = "Ask before" approval (NuGet, DB schema,
@@ -132,7 +130,7 @@ O-32 unsynced menu items. O-06 retired.
 ---
 
 ## Phase 0 – Feasibility, spec baseline & foundations (weeks 1–2)
-Exit: Toast sandbox → gateway → nConnect test, LOYALTY_INQUIRE + TENDER_REDEEM end-to-end, < 500 ms avg;
+Exit: Toast sandbox → gateway → nConnect test, LOYALTY_INQUIRE + LOYALTY_REDEEM end-to-end, < 500 ms avg;
 traceability matrix covers every item used by the Phase 1 handlers, or each missing item has an O-xx.
 
 ### P0.S Spec baseline (new, first)
@@ -149,9 +147,9 @@ traceability matrix covers every item used by the Phase 1 handlers, or each miss
 ### P0.A External confirmations (in parallel)
 | ID | Task |
 |---|---|
-| P0.A.1 | Toast: sandbox, alt payment type GUIDs, static API keys (sandbox/prod), Orders webhook subscription (O-09), plus O-15, O-18, O-25–O-28, O-33, O-49 (O-18, O-25, O-26 on hold – pending D-38; O-15 partly answered 15 Dec 2026, swipe value format not documented, to be tested in P0.C.3; O-49 partly answered by Toast Developer Support 15 Dec 2026, REDEEM or ACCRUE reversal still open) (O-23, O-24 closed 24 Nov 2026) |
-| P0.A.2 | Aristocrat: nConnect test env, service account, test players/cards (O-05), plus O-01–O-04, O-13, O-15, O-29, O-34–O-39, O-42 (high priority with O-02 under D-38). Sandbox Swagger received 2 Dec 2026 (P0.S.6). |
-| P0.A.3 | ECL: O-10, O-12, O-17, O-19–O-21, O-30–O-32; ECL approval of D-19 (PIN-protected players); **O-48 approval of D-38**, O-47 and the O-10 tax acceptance (asked by email 15 Dec 2026; call to be scheduled) |
+| P0.A.1 | Toast: sandbox, static API keys (sandbox/prod), Orders webhook subscription (O-09), plus O-15 (swipe value format, tested in P0.C.3), O-26, O-27, O-33, O-49–O-51 (closed: O-18, O-25 by D-38; O-23, O-24, O-28) |
+| P0.A.2 | Aristocrat: nConnect test env, service account, test players/cards (O-05), plus O-01–O-04, O-13, O-15, O-29, O-34–O-39, O-42 (high priority with O-02, D-38). Sandbox Swagger received 2 Dec 2026 (P0.S.6). |
+| P0.A.3 | ECL: O-10, O-12, O-19–O-21, O-30, O-31; ECL approval of D-19 (PIN-protected players); O-47 and the O-10 tax acceptance (asked by email 15 Dec 2026); explain D-38 to Charline Padgett (scope §9); confirm the O-54 rule after the test |
 | P0.A.4 | ECL IT: DMZ VMs ×3, PostgreSQL, reverse proxy/WAF, public cert, Toast IP allow-list, jump box |
 
 ### P0.B Solution scaffold
@@ -168,7 +166,7 @@ traceability matrix covers every item used by the Phase 1 handlers, or each miss
 |---|---|
 | P0.C.1 | ✅ 24 Nov 2026 (`Contracts.Toast/Loyalty`, `/Tender`; specs re-verified by SHA-256) – 📄 DTOs for INQUIRE, SEARCH_CONFIG, SEARCH, RETRIEVE_PAYMENTS, REDEEM from the pinned specs only, plus an empty RETRIEVE_DISCOUNTS reply (no discounts offered; T-39) |
 | P0.C.2 | 📄 nConnect token, player search, accounts, idempotent POST (only page-verified calls). **Token done 24 Nov 2026** (`Adapters.NConnect/Auth`: password grant per p. 17, in-memory cache, background renewal, bearer handler; `BaseUrl` option added for the v1 sandbox base, O-35). **Unblocked by the Swagger (§4):** DTOs for `PlayerInfo`, `PlayerProfile`, `PlayerAccountBalance`, `PlayerAccount`, `PlayerBalance`, `PlayerStop`, `Transaction`, `PropertySetting`, `PropertyAccount`, `PropertyTransactionType`, `PlayerCard` (V-8), and the GET calls for player by ID, cards, accounts, settings, account/transaction types. AccountType / TransactionType codes become per-property configuration (no defaults), so O-36 / O-13 block go-live values, not code. Card-swipe and printed-number search verified (V-2, V-6). ⛔ Name / phone / email search (O-38), swipe-data format (O-15), POST response and idempotency (O-39, O-34), errors (O-04); running it end to end needs network access to the sandbox host. |
-| P0.C.3 | Deploy to the DEV server behind the reverse proxy (TLS 1.2+, no 3xx). Run INQUIRE + REDEEM from the Toast sandbox. Log whether TENDER_RETRIEVE_DISCOUNTS arrives (T-40). Swipe a Nash test card on a Toast device: record the format of `loyaltyIdentifier` (never the value) and whether later requests carry our identifier or the swiped value (O-15). If D-38 is approved: on a check with a loyalty discount, do a full refund, a partial refund and a discount removal after reopening, and record whether each LOYALTY_REVERSE `transactionId` is the REDEEM or the ACCRUE (O-49). |
+| P0.C.3 | Deploy to the DEV server behind the reverse proxy (TLS 1.2+, no 3xx). Run INQUIRE + REDEEM from the Toast sandbox. Swipe a Nash test card on a Toast device: record the format of `loyaltyIdentifier` (never the value) and whether later requests carry our identifier or the swiped value (O-15). On checks with a loyalty discount, do: a voided check, a voided item, a full-check refund, a full refund of a check fully covered by the discount (O-49), a refund of only the card part of a mixed check (O-54) and a discount removal after reopening. For each, record whether LOYALTY_REVERSE is sent, whether its `transactionId` is the REDEEM or the ACCRUE, and whether the discount stays on the check. |
 | P0.C.4 | Measure latency per hop. Write the per-request time budget (O-08) as a D-xx. |
 
 ---
@@ -179,22 +177,22 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.1 Domain, ports & configuration (D-18)
 | ID | Task |
 |---|---|
-| P1.1.1 | Domain types (PlayerIdentifier, PlayerRef, PlayerBalances, PostingRequest, CreditRequest, Posting, IdempotencyKey, PlayerSystemError) |
-| P1.1.2 | Ports + `IPlayerSystemResolver` (keyed DI) |
-| P1.1.3 | In-memory fake adapter |
-| P1.1.4 | Abstract `PlayerSystemContractTests` |
-| P1.1.5 | Per-property config model: routing, PlayerSystem key, alt-payment GUID → tender kind, outlet → CompLocId, nConnect AccountType for Point / Comp (O-36 closed: sandbox `"1"` / `"2"`, string) and TransactionType for each posting kind (O-13), eligibility defaults, policy flags |
-| P1.1.6 | Options validation + startup validation (unknown key, tenders on a non-idempotent adapter) |
-| P1.1.7 | Opaque token service with a versioned key ring (D5). Algorithm chosen and recorded as D-xx. |
+| P1.1.1 | 🟡 15 Dec 2026, lookup types only (posting types with UC-02) – Domain types (PlayerIdentifier, PlayerRef, PlayerBalances, PostingRequest, CreditRequest, Posting, IdempotencyKey, PlayerSystemError) |
+| P1.1.2 | 🟡 15 Dec 2026, `IPlayerLookup` only – Ports + `IPlayerSystemResolver` (keyed DI) |
+| P1.1.3 | ✅ 15 Dec 2026 (`tests/Shared`, lookup) – In-memory fake adapter |
+| P1.1.4 | ✅ 15 Dec 2026 for lookup (`PlayerLookupContractTests`) – Abstract `PlayerSystemContractTests` |
+| P1.1.5 | 🟡 15 Dec 2026, UC-01 settings in appsettings (D-40) – Per-property config model: routing, PlayerSystem key, alt-payment GUID → tender kind, outlet → CompLocId, nConnect AccountType for Point / Comp (O-36 closed: sandbox `"1"` / `"2"`, string) and TransactionType for each posting kind (O-13), eligibility defaults, policy flags |
+| P1.1.6 | 🟡 15 Dec 2026, all but the tender check – Options validation + startup validation (unknown key, tenders on a non-idempotent adapter) |
+| P1.1.7 | ✅ 15 Dec 2026 (D-42) – Opaque token service with a versioned key ring (D5). Algorithm chosen and recorded as D-xx. |
 
 ### P1.2 Persistence
 | ID | Task |
 |---|---|
-| P1.2.1 | 🔒 Schema approval incl. D-18 neutral ledger columns |
-| P1.2.2 | Ledger + status machine PENDING/POSTED/REVERSED/FAILED/REJECTED, rejection reason (e.g. `PIN_PROTECTED`, D-19), allocations, audit |
-| P1.2.3 | Idempotency store (unique Transaction-GUID + Type + tenderIdentifier; stored response) |
+| P1.2.1 | 🔒 Schema approval incl. D-18 neutral ledger columns. **Proposal written 17 Dec 2026, waiting for approval:** `docs/ledger-schema-proposal.md` |
+| P1.2.2 | Ledger + status machine PENDING/POSTED/REVERSED/FAILED/REJECTED, rejection reason (e.g. `PIN_PROTECTED`, D-19), eligible total (D-43), audit |
+| P1.2.3 | Idempotency store (unique Transaction-GUID + Type; keyed hash of loyaltyIdentifier; stored response). Repeat: same player → stored response; different player → refused, not posted, logged (D-05). Tests: card value then token of the same player; a different player |
 | P1.2.4 | ExternalTransactionId generator (≤ 20 chars, D-05). Deterministic reconciliation credit id. |
-| P1.2.5 | Property config tables + change audit |
+| P1.2.5 | **Required before UAT: replaces the configuration files (D-40).** Property config tables + change audit |
 | P1.2.6 | Reference data: restaurants, revenue centers, alt payment types, menus/items/groups/itemTags |
 | P1.2.7 | Webhook inbox (dedupe on event guid), orders store (upsert by order GUID), reconciliation tables |
 | P1.2.8 | Initial migration + migration bundle. DB integration tests (approach from P0.B.1). |
@@ -202,31 +200,31 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.3 nConnect adapter (each task 📄 against list C and `spec-traceability.md` §4)
 | ID | Task |
 |---|---|
-| P1.3.1 | Options + typed client |
+| P1.3.1 | ✅ 15 Dec 2026 – Options + typed client |
 | P1.3.2 | Token provider with background renewal (O-03 closed for the sandbox: `expires_in` 86399, V-10) |
-| P1.3.3 | Polly v8: ~2 s attempt timeout, GET retry with jitter, POST retry only idempotent, breaker, background bulkhead (limits ⛔ O-29) |
-| P1.3.4 | Player search + 301 merge handling (CardSwipe / IdPrintedOnCard syntax verified, V-6; ⛔ O-15 swipe-data format, O-04 301 format; O-38 closed by V-11). Name mapping from `PlayerProfile.FirstName` / `LastName1` (`LastName2` use to be agreed in UC-01). |
-| P1.3.5 | Profile/accounts + validation flags (PinProtected → reject per D-19): `GET PlayerInfo/{playerId}`, `…/Accounts`, `…/PlayerStop`; flags and fields per §4 N-07…N-09 |
-| P1.3.6 | Property cache: `propertyinfo/Setting/{settingName}` for `PtsPerDollar` (PointsPerDollar), `TimeRollover` (EndOfDay) and `Server.TimeZone` (Windows time-zone ID; `Profile.TimeZone` is empty in the sandbox). Setting names from V-14; ⚠ O-37 awaits Aristocrat's confirmation that `TimeRollover` is the gaming-day boundary. Read by name only, never the full list (O-46). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
+| P1.3.3 | 🟡 15 Dec 2026, reads only – Polly v8: ~2 s attempt timeout, GET retry with jitter, POST retry only idempotent, breaker, background bulkhead (limits ⛔ O-29) |
+| P1.3.4 | 🟡 15 Dec 2026, all but the 301 (O-04) – Player search + 301 merge handling (CardSwipe / IdPrintedOnCard syntax verified, V-6; ⛔ O-15 swipe-data format, O-04 301 format; O-38 closed by V-11). Name mapping from `PlayerProfile.FirstName` / `LastName1` (`LastName2` use to be agreed in UC-01). |
+| P1.3.5 | ✅ 15 Dec 2026 (one `$select=accounts` call, V-11) – Profile/accounts + validation flags (PinProtected → reject per D-19): `GET PlayerInfo/{playerId}`, `…/Accounts`, `…/PlayerStop`; flags and fields per §4 N-07…N-09 |
+| P1.3.6 | 🟡 15 Dec 2026, in memory; `TimeRollover` not read until O-37 is confirmed – Property cache: `propertyinfo/Setting/{settingName}` for `PtsPerDollar` (PointsPerDollar), `TimeRollover` (EndOfDay) and `Server.TimeZone` (Windows time-zone ID; `Profile.TimeZone` is empty in the sandbox). Setting names from V-14; ⚠ O-37 awaits Aristocrat's confirmation that `TimeRollover` is the gaming-day boundary. Read by name only, never the full list (O-46). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
 | P1.3.7 | Idempotent POST (O-39 closed, V-13: 201 / 200, TransactionId from `Location`, Withdraw `"5"` / Deposit `"2"`, positive Amount; ⛔ O-42 limits, O-45 timeout recovery, O-13 CompLocId). `Amount` is a JSON double: convert from `Money` explicitly and test the cents. |
 | P1.3.8 | FindPosting by ExternalTransactionId (`…/Accounts/{accountId}/Transactions/ExternalTransactions/{id}` → `Array[Transaction]`; ⛔ O-34 not-found behavior). Timeout returns Unknown. |
-| P1.3.9 | Error mapper → PlayerSystemError (⛔ O-04; undocumented → SystemUnavailable) |
+| P1.3.9 | 🟡 15 Dec 2026, reads only – Error mapper → PlayerSystemError (⛔ O-04; undocumented → SystemUnavailable) |
 | P1.3.10 | Daily-limit pre-check capability (⛔ O-02: candidate data is `PlayerBalance.AccountLimitBalances` + `propertyinfo/ClubRanks` RankLimits; off until confirmed) |
 | P1.3.11 | DI registration + metrics/tracing/redaction decorators |
-| P1.3.12 | WireMock simulator built from the Swagger models (§4) and the documented PDF examples. Contract suite green. |
+| P1.3.12 | 🟡 15 Dec 2026, UC-01 reads (package `WireMock.Net.Minimal`) – WireMock simulator built from the Swagger models (§4) and the documented PDF examples. Contract suite green. |
 | P1.3.13 | Startup / sync check: read `propertyinfo/Accounts` and `propertyinfo/TransactionType`; alert and refuse tenders if a configured AccountType / TransactionType code is missing or inactive. Match the AccountType by both code and `AccountName`. `AccountActive` may be absent: V-5 did not return it, so treat absent as unknown and log it, not as inactive. |
 
 ### P1.4 Toast inbound pipeline
 | ID | Task |
 |---|---|
-| P1.4.1 | 📄 Full Loyalty 1.1.0 / Tender 0.1.0 DTOs from the pinned specs (🔒 Toast-facing contract) |
-| P1.4.2 | Auth middleware behind `IInboundAuthenticator` (D-34). Phase 1 implementation: bare static key, old + new during rotation, failure → `ERROR_INVALID_TOKEN`. A JWT implementation is added only if Toast requires it (O-28), selected per environment by config, with no handler change. |
-| P1.4.3 | Restaurant allow-list → `ERROR_INVALID_RESTAURANT`. Correlation ID = Toast-Transaction-GUID. |
-| P1.4.4 | Validation → `ERROR_INVALID_INPUT_PROPERTIES`. Unknown or unsupported type (incl. LOYALTY_TRANSFER) → HTTP 400 + `ERROR_INVALID_TOAST_TRANSACTION_TYPE`, each occurrence logged (D-22). HTTP 200/400/500 per spec. |
-| P1.4.5 | Deadline token (4.5 s hard cut-off) |
-| P1.4.6 | Table-driven dispatcher (type × tender kind) |
-| P1.4.7 | Idempotent replay for both APIs (B11) |
-| P1.4.8 | Error catalogue: separate loyalty and tender tables. Staff text only via tender `errorDetails.errorMessage`; loyalty `message` is for logs only, never relied on for staff (D-22). |
+| P1.4.1 | 🟡 15 Dec 2026, loyalty part – 📄 Full Loyalty 1.1.0 DTOs from the pinned spec (🔒 Toast-facing contract). Check items and discounts added 17 Dec 2026. Tender part dropped, DTOs removed (D-38) |
+| P1.4.2 | ✅ 15 Dec 2026 – Auth middleware behind `IInboundAuthenticator` (D-34). Phase 1 implementation: bare static key, old + new during rotation, failure → `ERROR_INVALID_TOKEN`. A JWT implementation is added only if Toast requires it (O-28), selected per environment by config, with no handler change. |
+| P1.4.3 | ✅ 15 Dec 2026 – Restaurant allow-list → `ERROR_INVALID_RESTAURANT`. Correlation ID = Toast-Transaction-GUID. |
+| P1.4.4 | ✅ 15 Dec 2026 for loyalty – Validation → `ERROR_INVALID_INPUT_PROPERTIES`. Unknown or unsupported type (incl. LOYALTY_TRANSFER) → HTTP 400 + `ERROR_INVALID_TOAST_TRANSACTION_TYPE`, each occurrence logged (D-22). HTTP 200/400/500 per spec. |
+| P1.4.5 | ✅ 15 Dec 2026 for loyalty – Deadline token (4.5 s hard cut-off) |
+| P1.4.6 | ✅ 15 Dec 2026 for loyalty – Table-driven dispatcher (type × tender kind) |
+| P1.4.7 | Idempotent replay for the Loyalty API (B11) |
+| P1.4.8 | 🟡 15 Dec 2026, loyalty table – Error catalogue: separate loyalty and tender tables. Staff text only via tender `errorDetails.errorMessage`; loyalty `message` is for logs only, never relied on for staff (D-22). |
 | P1.4.9 | Per-check serialization (D2) |
 
 ### P1.5 Toast API client & reference-data sync
@@ -240,42 +238,42 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.6 Rules engine
 | ID | Task |
 |---|---|
-| P1.6.1 | Routing + identifier resolution order |
-| P1.6.2 | Points ↔ $ with the OASIS PointsPerDollar rate (expected 100:1, one point = one cent, no rounding); never show more dollars than the player can spend (D-33) |
-| P1.6.3 | Eligibility: override → itemTag → group → default. Modifiers follow the parent. Exclusions. Alcohol ⛔ O-17. Tax ⛔ O-10. Unsynced item ⛔ O-32. |
-| P1.6.4 | Allocation minus other player tenders |
+| P1.6.1 | ✅ 15 Dec 2026 – Routing + identifier resolution order |
+| P1.6.2 | 🟡 15 Dec 2026, points → $ – Points ↔ $ with the OASIS PointsPerDollar rate (expected 100:1, one point = one cent, no rounding); never show more dollars than the player can spend (D-33) |
+| P1.6.3 | Eligibility (D-13): no tags → whole check; tags → only items tagged directly or through their group. Never read menu → no offer. Modifiers follow the parent. Exclusions. Tax never included (D-38; acceptance O-10). Alert when the mode changes. |
+| P1.6.4 | Allocation between the points and comps offers: together never above the eligible total |
 | P1.6.5 | Business date → gaming day (Toast timeZone/closeoutHour + OASIS EndOfDay) |
-| P1.6.6 | Display text from per-property template (D-11), privacy suppression, balances only for swipe/keyed lookup (D-20) |
+| P1.6.6 | ✅ 15 Dec 2026 – Display text from per-property template (D-11), privacy suppression, balances only for swipe/keyed lookup (D-20) |
 
 ### P1.7 UC-01 Player lookup
 | ID | Task |
 |---|---|
-| P1.7.1 | LOYALTY_INQUIRE (pointsBalance as string, offers [], maxRedemptions 0) |
-| P1.7.2 | LOYALTY_SEARCH (404 + ERROR_ACCOUNT_INVALID when none) |
-| P1.7.3 | REDEEM/ACCRUE/REVERSE return ACCEPT without posting. SIGNUP → `ERROR_ACCOUNT_INVALID` (D-20). TRANSFER → HTTP 400 + `ERROR_INVALID_TOAST_TRANSACTION_TYPE`, logged (D-22). Codes from the loyalty table only; `message` for logs only. |
-| P1.7.4 | TENDER_SEARCH_CONFIG (searchTermNames with documented fields) |
-| P1.7.5 | TENDER_SEARCH ("Available" per tender kind) |
-| P1.7.6 | Redaction test. Tick UC-01 AC (as revised for B3). |
+| P1.7.1 | ✅ 15 Dec 2026 on simulators; offers from a separate component (D-39) – LOYALTY_INQUIRE (pointsBalance as string, offers [], maxRedemptions 0) |
+| P1.7.2 | ✅ 15 Dec 2026 on simulators – LOYALTY_SEARCH (404 + ERROR_ACCOUNT_INVALID when none) |
+| P1.7.3 | ✅ 15 Dec 2026 on simulators; REDEEM and REVERSE in their own handlers (D-39) – REDEEM/ACCRUE/REVERSE return ACCEPT without posting. SIGNUP → `ERROR_ACCOUNT_INVALID` (D-20). TRANSFER → HTTP 400 + `ERROR_INVALID_TOAST_TRANSACTION_TYPE`, logged (D-22). Codes from the loyalty table only; `message` for logs only. |
+| P1.7.4 | **Dropped (D-38).** TENDER_SEARCH_CONFIG |
+| P1.7.5 | **Dropped (D-38).** TENDER_SEARCH |
+| P1.7.6 | 🟡 15 Dec 2026, redaction tests done – Redaction test. Tick UC-01 AC (as revised for B3). |
 
 ### P1.8 UC-02 / UC-03
 | ID | Task |
 |---|---|
-| P1.8.1 | RETRIEVE_DISCOUNTS → ACCEPT with an empty `discountsResponse` (no discounts offered, T-39); drop if the sandbox shows Toast never sends it (T-40) |
-| P1.8.2 | RETRIEVE_PAYMENTS: reject with the available amount unless O-18 confirms capping. Payment `type` ⛔ O-25. |
-| P1.8.3 | Redeem pipeline: idempotency → lock → resolve → eligibility → validate → PENDING → post → POSTED → store response |
+| P1.8.1 | **Dropped (D-38).** RETRIEVE_DISCOUNTS |
+| P1.8.2 | Offers in LOYALTY_INQUIRE: points and comps, `selectionType` CHECK, amount set by the gateway, recalculated when Toast sends INQUIRE again; `maxRedemptions` per D-32. Less than the maximum ⛔ O-47. |
+| P1.8.3 | LOYALTY_REDEEM pipeline: idempotency → lock → resolve → eligibility → validate → PENDING → post → POSTED → store response. One posting per redemption; always ACCEPT, failures in `rejectedRedemptions`. |
 | P1.8.4 | Timeout path: Unknown → FindPosting → retry same ID if within budget, else FAILED. PENDING sweeper (D1). |
-| P1.8.5 | Points handler |
-| P1.8.6 | Comps handler (over limit → ERROR_UNABLE_TO_PROCESS_REASON + errorMessage) |
-| P1.8.7 | GRATUITY: comps always rejected. Points per flag. REDEEM tipAmount ignored (D-12). |
-| P1.8.8 | Split-tender tests. Tick UC-02/03 AC. |
+| P1.8.5 | Points offer and posting |
+| P1.8.6 | Comps offer and posting (daily limit caps the offer ⛔ O-02, O-42; over limit → `rejectedRedemptions`) |
+| P1.8.7 | **Dropped (D-38).** GRATUITY: points and comps never pay tips (D-12) |
+| P1.8.8 | Tests for points, comps and other payments on one check. Tick UC-02/03 AC. |
 
 ### P1.9 UC-04
 | ID | Task |
 |---|---|
-| P1.9.1 | TENDER_REVERSE (transactionToUpdate, tenderPaymentsToRemove). Unknown → ERROR_TRANSACTION_DOES_NOT_EXIST. Not reversible → ERROR_TRANSACTION_CANNOT_BE_REVERSED. |
+| P1.9.1 | LOYALTY_REVERSE: credit only if `transactionId` is a REDEEM we posted, once per redemption; ACCRUE → ACCEPT without posting. Unknown → ERROR_TRANSACTION_DOES_NOT_EXIST. |
 | P1.9.2 | Credit timeout path. REVERSE before REDEEM finished. |
 | P1.9.3 | Webhook endpoint: signature (⛔ O-27), 2xx < 2 s, inbox, dedupe on event guid |
-| P1.9.4 | Inbox processor: orders upsert, employee fill (D-10), refund detection (refundStatus/refund.refundAmount) |
+| P1.9.4 | Inbox processor: orders upsert, employee fill (D-10), full-check refund detection (⛔ O-49; needed only if Toast does not reverse the REDEEM) |
 | P1.9.5 | ordersBulk polling (pageSize ≤ 100, rate limits) |
 | P1.9.6 | Auto-credit within the safe limit, else review queue. Match key ⛔ O-26. |
 
@@ -300,7 +298,7 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.12 Observability & security
 | ID | Task |
 |---|---|
-| P1.12.1 | Serilog + PII/swipe/token redaction |
+| P1.12.1 | 🟡 15 Dec 2026, Api only – Serilog + PII/swipe/token redaction |
 | P1.12.2 | OpenTelemetry (exporter ⛔ O-20) |
 | P1.12.3 | Health checks (DB, token, breaker, sync freshness, webhook backlog) |
 | P1.12.4 | Alerts |
@@ -318,7 +316,7 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.14 Testing, certification & go-live
 | ID | Task |
 |---|---|
-| P1.14.1 | Postman Toast simulator built from spec examples |
+| P1.14.1 | 🟡 15 Dec 2026, loyalty (`tests/postman`) – Postman Toast simulator built from spec examples |
 | P1.14.2 | Contract tests vs pinned OpenAPI + traceability-matrix completeness check |
 | P1.14.3 | Load test 500 ms / 5 s with injected nConnect latency |
 | P1.14.4 | Security tests (auth, signature tamper, PII log scan, TLS, no-3xx) |
@@ -329,8 +327,8 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 
 ### Indicative sequence (staffing not assumed)
 Wk 1–2 P0 · 3 P1.1–P1.3 · 4 P1.3–P1.5 · 5 P1.6–P1.7 · 6 P1.8 · 7 P1.9, P1.12 · 8 P1.10, P1.11, P1.13 · 9 P1.14.1–5 · 10 UAT + pilot.
-Critical path: P0.S (matrix) + Toast/nConnect access → adapter → tender handlers → certification.
-Answers to O-04, O-13, O-15, O-18, O-26, O-27, O-38, O-39 are needed by week 4.
+Critical path: P0.S (matrix) + Toast/nConnect access → adapter → loyalty offer / redeem / reverse handlers → certification.
+Answers to O-02, O-04, O-13, O-15, O-26, O-27, O-42 are needed by week 4.
 
 ## Phase 2 – Kentucky property (coarse)
 P2.1 Kentucky onboarding (⛔ O-12) · P2.2 Finance report sign-off · P2.3 Second player-system adapter only if O-21 names one.

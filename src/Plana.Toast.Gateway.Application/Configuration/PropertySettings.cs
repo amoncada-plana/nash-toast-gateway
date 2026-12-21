@@ -1,0 +1,29 @@
+namespace Plana.Toast.Gateway.Application.Configuration;
+
+/// <summary>
+/// Rules and values that differ per casino (property). Read through <see cref="IPropertySettingsProvider"/>, never
+/// hard-coded. Kept in configuration files until they move to PostgreSQL before UAT (D-40).
+/// </summary>
+public sealed record PropertySettings
+{
+    /// <summary>Short property id, e.g. <c>nash</c>.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Player-system key (D-18), e.g. <c>NCONNECT</c>.</summary>
+    public required string PlayerSystem { get; init; }
+
+    /// <summary>Staff may type the number printed on the card.</summary>
+    public required bool KeyedAccountNumberAllowed { get; init; }
+
+    /// <summary>Account type code of the points account in the player system (O-36).</summary>
+    public required string PointsAccountType { get; init; }
+
+    /// <summary>Account type code of the comps account in the player system (O-36).</summary>
+    public required string CompsAccountType { get; init; }
+
+    /// <summary>Account type code of the promo account; needed only when the template uses <c>{Promo}</c>.</summary>
+    public string? PromoAccountType { get; init; }
+
+    /// <summary>Balance summary text (D-11), see <see cref="Players.BalanceTemplate"/>.</summary>
+    public required string BalanceDisplayTemplate { get; init; }
+}

@@ -5,6 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- For ServiceCollection.BuildServiceProvider; no extra NuGet package. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 

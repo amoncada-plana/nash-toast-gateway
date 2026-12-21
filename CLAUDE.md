@@ -33,10 +33,10 @@ use only what Toast officially documents · every rule configurable per property
 - Format: `dotnet format`
 
 ## Solution layout
-- `src/*.Api` – Toast endpoints (`/toast/loyalty`, `/toast/tender`, `/toast/webhooks/orders`), admin API,
+- `src/*.Api` – Toast endpoints (`/toast/loyalty`, `/toast/webhooks/orders`), admin API,
   inbound middleware, health checks. Thin: no business rules.
 - `src/*.Application` – one handler per Toast transaction type; mapping & business rules engine; reconciliation logic
-- `src/*.Contracts.Toast` – Toast Loyalty API 1.1.0 and Tender API 0.1.0 DTOs
+- `src/*.Contracts.Toast` – Toast Loyalty API 1.1.0 DTOs
 - `src/*.Adapters.NConnect` – player-system adapter (D-18): typed nConnect client, token provider, resilience
   pipeline, 301 (merged player) handling. Application never references Adapters.* or Infrastructure; only Api and
   Workers (composition roots) do.
@@ -48,24 +48,31 @@ use only what Toast officially documents · every rule configurable per property
 ## Architecture rules (non-negotiable)
 - Use Clean Architecture pattern
 - Only use Toast capabilities in Toast's official docs. If behavior is not documented, stop and ask.
-- Points and comps are Toast **tenders** (alternate payment types), never discounts.
-- Tender kind is identified by Toast-Alternate-Payment-Type-GUID; restaurant by Toast-Restaurant-External-ID.
-- Toast requests are idempotent by Toast-Transaction-GUID + Toast-Transaction-Type + tenderIdentifier
-  (unique index in the ledger); a replay returns the stored response.
+- Points and comps go through the Toast **Loyalty API** as check-level discounts (D-38); the Tender API is not used.
+  Every discount must have an OASIS posting: no discount without a debit.
+- Restaurant is identified by Toast-Restaurant-External-ID.
+- Toast requests are idempotent by Toast-Transaction-GUID + Toast-Transaction-Type
+  (unique index in the ledger); a replay for the same player returns the stored response;
+  for a different player it is refused, never posted, and logged (D-05). Exception: lookups (LOYALTY_INQUIRE,
+  LOYALTY_SEARCH) post nothing and always read fresh data (D-41).
 - nConnect debits/credits use `PlayerInfo/{playerId}/Transactions?isidempotent=true` with a unique
   ExternalTransactionId (max 20 chars). After a timeout, look the posting up by ExternalTransactionId; never blind-retry.
   (`isidempotent` is not in the sandbox Swagger but works: 201 new / 200 duplicate, only for Deposit and Withdraw
   types, V-13. The lookup works since V-14 (404 E20041 = not posted); whether recovery may re-send the same
   idempotent POST is O-45: don't change this rule until it is decided.)
 - Credits always carry ReferenceTransactionId = original debit. Refunds never go to cash.
-- The OASIS daily comp limit is enforced by OASIS; the gateway maps "patron is over limit" to a staff message.
+- Voids and refunds return value for the whole check only (D-15). Toast does not document refunds: don't assume behavior
+  (O-49, O-54).
+- The OASIS daily comp limit is enforced by OASIS; the gateway returns an over-limit
+  redemption in `rejectedRedemptions`.
   (Under question: the rank limits are on TransactionType 4, but postings must be Withdraw 5: O-42.)
 - nConnect token is renewed in the background (assume ~60 s lifetime); never fetched on the hot path.
 - nConnect per-call timeout ~2 s; the whole Toast request must fit in 5 s including retries.
 - Toast handlers never wait on a Toast API call: menus, configuration and employees are synced to PostgreSQL.
-- tenderIdentifier is an opaque token, never a raw player ID or card number.
+- The loyalty account identifier we return is an opaque token, never a raw player ID or card number.
 - Webhooks: verify Toast-Signature, persist, return 2xx within 2 s, process asynchronously.
-- Never hard-code property values ($500 / $300 limits, lookup methods, alcohol rules): read per-property configuration.
+- Never hard-code property values ($500 / $300 limits, lookup methods, alcohol rules): read per-property configuration
+  through `IPropertySettingsProvider` (appsettings section `Properties` until it moves to PostgreSQL before UAT, D-40).
 
 ## Coding conventions (deviations from defaults only)
 - Nullable reference types on; warnings are errors
@@ -85,7 +92,8 @@ use only what Toast officially documents · every rule configurable per property
 - **Player**: OASIS loyalty member · **PlayerID**: OASIS player key
 - **Points**: gameplay balance; dollars = points ÷ PointsPerDollar (OASIS setting)
 - **Comp dollars**: casino-awarded balance; daily limit enforced by OASIS
-- **Tender**: payment method on a Toast check ("Player Points", "Player Comps")
+- **Offer / redemption**: points or comps applied to a Toast check as a loyalty discount (D-38)
+- **Tender**: payment method on a Toast check; not used for points or comps (D-38)
 - **Gaming day**: OASIS business day (EndOfDay / TimeZone); differs from Toast businessDate
 - **Ledger**: gateway table linking Toast GUIDs ↔ ExternalTransactionId ↔ OASIS TransactionId
 - **D-xx / O-xx**: decision / open item IDs listed in `docs/scope.md`

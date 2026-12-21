@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "Toast simulator - Loyalty (UC-01)",
+    "description": "Sends what Toast POS sends to POST /toast/loyalty (Loyalty Integration API 1.1.0). Set apiKey and card as current values only: never save or commit them. Run 'Inquire - swipe' first; it stores the player token used by the next request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5206" },
+    { "key": "restaurant", "value": "00000000-0000-0000-0000-000000000001" },
+    { "key": "apiKey", "value": "" },
+    { "key": "card", "value": "" },
+    { "key": "lastName", "value": "Sample" },
+    { "key": "playerToken", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const add = (key, value) => { if (!pm.request.headers.has(key)) { pm.request.headers.add({ key, value }); } };",
+          "add('Content-Type', 'application/json');",
+          "add('Authorization', pm.collectionVariables.get('apiKey'));",
+          "add('Toast-Restaurant-External-ID', pm.collectionVariables.get('restaurant'));",
+          "add('Toast-Transaction-GUID', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('within the 5 s Toast limit', () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+          "pm.test('never a redirect', () => pm.expect(pm.response.code).to.not.be.within(300, 399));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Inquire - swipe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('ACCEPT without offers', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.transactionStatus).to.eql('ACCEPT');",
+              "  pm.expect(body.checkResponse.offers).to.eql([]);",
+              "  pm.expect(body.checkResponse.redemptionLimit.maxRedemptions).to.eql(0);",
+              "  pm.collectionVariables.set('playerToken', body.checkResponse.accountInfo.identifier);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_INQUIRE" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_INQUIRE\",\"checkTransactionInformation\":{\"loyaltyIdentifier\":\"{{card}}\",\"check\":{\"selections\":[]},\"redemptions\":[]}}" }
+      }
+    },
+    {
+      "name": "Inquire - known player token",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('ACCEPT', () => pm.response.to.have.status(200));" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_INQUIRE" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_INQUIRE\",\"checkTransactionInformation\":{\"loyaltyIdentifier\":\"{{playerToken}}\",\"check\":{\"selections\":[]}}}" }
+      }
+    },
+    {
+      "name": "Search - last name",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('names only, or 404 when nobody matches', () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+              "  pm.expect(pm.response.text()).to.not.include('pointsBalance');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_SEARCH" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_SEARCH\",\"searchTransactionInformation\":{\"searchCriteria\":{\"lastName\":\"{{lastName}}\"}}}" }
+      }
+    },
+    {
+      "name": "Redeem - accepted, never posted",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('ACCEPT', () => pm.expect(pm.response.json().transactionStatus).to.eql('ACCEPT'));" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_REDEEM" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_REDEEM\",\"checkTransactionInformation\":{\"loyaltyIdentifier\":\"{{playerToken}}\",\"check\":{\"selections\":[]},\"redemptions\":[]}}" }
+      }
+    },
+    {
+      "name": "Accrue - accepted, never posted",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('ACCEPT', () => pm.expect(pm.response.json().transactionStatus).to.eql('ACCEPT'));" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_ACCRUE" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_ACCRUE\",\"checkTransactionInformation\":{\"check\":{\"selections\":[]}}}" }
+      }
+    },
+    {
+      "name": "Reverse - accepted, never posted",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('ACCEPT', () => pm.expect(pm.response.json().transactionStatus).to.eql('ACCEPT'));" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_REVERSE" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_REVERSE\",\"reverseTransactionInformation\":{\"loyaltyIdentifier\":\"{{playerToken}}\",\"transactionId\":\"{{$guid}}\"}}" }
+      }
+    },
+    {
+      "name": "Signup - declined",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('declined', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().transactionStatus).to.eql('ERROR_ACCOUNT_INVALID'); });" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_SIGNUP" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_SIGNUP\",\"signupTransactionInformation\":{\"phone\":\"6035550100\"}}" }
+      }
+    },
+    {
+      "name": "Transfer - not supported",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('not supported', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().transactionStatus).to.eql('ERROR_INVALID_TOAST_TRANSACTION_TYPE'); });" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [ { "key": "Toast-Transaction-Type", "value": "LOYALTY_TRANSFER" } ],
+        "body": { "mode": "raw", "raw": "{\"toastTransactionType\":\"LOYALTY_TRANSFER\"}" }
+      }
+    },
+    {
+      "name": "Wrong API key",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('refused', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().transactionStatus).to.eql('ERROR_INVALID_TOKEN'); });" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [
+          { "key": "Toast-Transaction-Type", "value": "LOYALTY_ACCRUE" },
+          { "key": "Authorization", "value": "wrong" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    },
+    {
+      "name": "Unknown restaurant",
+      "event": [
+        { "listen": "test", "script": { "exec": [ "pm.test('refused', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().transactionStatus).to.eql('ERROR_INVALID_RESTAURANT'); });" ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/toast/loyalty",
+        "header": [
+          { "key": "Toast-Transaction-Type", "value": "LOYALTY_ACCRUE" },
+          { "key": "Toast-Restaurant-External-ID", "value": "unknown" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    }
+  ]
+}

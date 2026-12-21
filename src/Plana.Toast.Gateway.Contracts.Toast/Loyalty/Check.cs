@@ -35,4 +35,16 @@ public sealed record Check
     /// <summary>Total amount due including discounts and taxes (USD).</summary>
     [JsonPropertyName("totalAmount")]
     public decimal? TotalAmount { get; init; }
+
+    /// <summary>The check was voided.</summary>
+    [JsonPropertyName("voided")]
+    public bool? Voided { get; init; }
+
+    /// <summary>Items on the check (T-54).</summary>
+    [JsonPropertyName("selections")]
+    public IReadOnlyList<Selection>? Selections { get; init; }
+
+    /// <summary>Discounts applied to the check, including our own offers (T-55).</summary>
+    [JsonPropertyName("appliedDiscounts")]
+    public IReadOnlyList<AppliedDiscount>? AppliedDiscounts { get; init; }
 }

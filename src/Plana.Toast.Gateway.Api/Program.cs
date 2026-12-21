@@ -1,3 +1,7 @@
+using Plana.Toast.Gateway.Adapters.NConnect;
+using Plana.Toast.Gateway.Adapters.NConnect.Auth;
+using Plana.Toast.Gateway.Api.Logging;
+using Plana.Toast.Gateway.Api.Loyalty;
 using Plana.Toast.Gateway.Infrastructure.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,10 +19,14 @@ if (!builder.Environment.IsDevelopment())
     builder.Configuration.AddInMemoryCollection(DpapiSecretsFile.Read(secretsPath));
 }
 
+builder.AddGatewayLogging();
 builder.Services.AddHealthChecks();
+builder.Services.AddNConnectAdapter().BindConfiguration(NConnectOptions.SectionName);
+builder.Services.AddLoyalty(builder.Configuration);
 
 var app = builder.Build();
 
 app.MapHealthChecks("/health");
+app.MapLoyalty();
 
 await app.RunAsync().ConfigureAwait(false);
