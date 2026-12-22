@@ -2,6 +2,7 @@ using Plana.Toast.Gateway.Adapters.NConnect;
 using Plana.Toast.Gateway.Adapters.NConnect.Auth;
 using Plana.Toast.Gateway.Api.Logging;
 using Plana.Toast.Gateway.Api.Loyalty;
+using Plana.Toast.Gateway.Infrastructure;
 using Plana.Toast.Gateway.Infrastructure.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,7 @@ builder.AddGatewayLogging();
 builder.Services.AddHealthChecks();
 builder.Services.AddNConnectAdapter().BindConfiguration(NConnectOptions.SectionName);
 builder.Services.AddLoyalty(builder.Configuration);
+builder.Services.AddGatewayDatabase(builder.Configuration);
 
 var app = builder.Build();
 

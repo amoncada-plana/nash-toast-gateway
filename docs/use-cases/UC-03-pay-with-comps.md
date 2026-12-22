@@ -6,7 +6,7 @@
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`) |
 | Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-36, D-38, D-39 |
-| Open items | O-01, O-02, O-04, O-08, O-10, O-13, O-42, O-45, O-47 (closed: O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38) |
+| Open items | O-01, O-02, O-04, O-08, O-13, O-42, O-45, O-47 (closed: O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as
 > history only.
@@ -44,7 +44,8 @@ Same as UC-02 (offer → check-level discount → LOYALTY_REDEEM debit), with th
 ## Business rules
 - The OASIS daily limit is the source of truth; whether OASIS enforces it on our postings is open (O-42).
 - Comps bank on the player account; expiration is managed in OASIS (no gateway logic).
-- Comps cannot pay tax: discounts apply before tax (T-51; acceptance by ECL Accounting open, O-10).
+- Comps cannot pay tax: discounts apply before tax (T-51). Accepted by ECL (D-45): the guest pays no tax on the comped
+  amount, and ECL pays the tax on the cost of the comp through its accounting, outside the gateway.
 - Comps never pay tips (D-12).
 - Gaming day from OASIS (EndOfDay / TimeZone: settings `TimeRollover` and `Server.TimeZone`, V-14, O-37), not Toast businessDate.
 - Mobile-app offers already arrive as comp balance; no OASIS offers / coupons handling.

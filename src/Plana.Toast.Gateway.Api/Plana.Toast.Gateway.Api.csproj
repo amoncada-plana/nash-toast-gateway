@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
+    <!-- Design-time only: lets dotnet ef use this project as the startup project (CLAUDE.md commands). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Serilog.Sinks.EventLog" />
   </ItemGroup>

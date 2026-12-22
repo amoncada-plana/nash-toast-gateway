@@ -1,7 +1,8 @@
 # Database schema proposal – ledger and menu data
 
-> **Status: PROPOSED, 17 Dec 2026. Waiting for approval (P1.2.1).** No table, migration or code exists yet.
-> Decisions 1 and 2 (§6) were agreed on 17 Dec 2026 (D-43).
+> **Status: APPROVED, 21 Dec 2026 (P1.2.1).** Part 1 is built as the `InitialLedger` migration on branch
+> `feature/p1-2-ledger-schema`; Part 2 (menu data) will be a second migration.
+> Decisions 1 and 2 (§6) were agreed on 17 Dec 2026 (D-43). The credit retry rule (§2.5) was approved on 22 Dec 2026 (D-44).
 > Part 1 is needed for UC-02, UC-03 and UC-04. Part 2 is needed for item eligibility (D-13).
 
 ## 1. What it must guarantee
@@ -77,7 +78,8 @@ A REDEEM with points and comps creates two entries, each with its own OASIS post
 | `toast_business_date`, `gaming_date` | date, null | For reconciliation |
 | `created_at`, `posted_at`, `updated_at` | timestamptz | UTC |
 
-- **Unique:** `idempotency_key`
+- **Unique:** `idempotency_key` where the entry's status is not FAILED. A credit confirmed as not posted (FAILED) is
+  retried with the same ID (§2.5)
 - **Unique:** `original_entry_id` where the entry is a credit and its status is not FAILED. The database itself refuses a
   second credit for the same debit.
 - **Checks:** `amount > 0`; a credit must have `original_entry_id`; POINTS must have `points` and `points_per_dollar`
@@ -110,6 +112,11 @@ One row per status change, only ever added.
 
 A void from Toast and a credit from the safety net would therefore send the **same** ID, and OASIS itself refuses the second
 one (V-13). This replaces the "R + original" idea in UC-04, which could exceed 20 characters.
+
+**Retry after FAILED (D-44):** a credit confirmed as not posted is retried as a new entry with the **same**
+ID. If OASIS posted the first attempt after all, it answers "duplicate" instead of posting the value twice. An unknown result
+stays PENDING and is not retried (O-45). Not yet verified in the sandbox: that OASIS posts an ID it refused before, rather
+than answering "duplicate".
 
 ## 3. Part 2 – Menu data for eligibility (D-13)
 

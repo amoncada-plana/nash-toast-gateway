@@ -1,11 +1,15 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 using Plana.Toast.Gateway.Application.Configuration;
+using Plana.Toast.Gateway.Application.Ledger;
 using Plana.Toast.Gateway.Application.Players;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
 using Plana.Toast.Gateway.Infrastructure.Configuration;
+using Plana.Toast.Gateway.Infrastructure.Persistence;
 using Plana.Toast.Gateway.Infrastructure.PlayerSystem;
 using Plana.Toast.Gateway.Infrastructure.Security;
 
@@ -34,5 +38,26 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PlayerTokenOptions>, PlayerTokenOptionsValidator>());
         services.TryAddSingleton<IPlayerTokenService, AesGcmPlayerTokenService>();
         return services.AddOptions<PlayerTokenOptions>().ValidateOnStart();
+    }
+
+    /// <summary>
+    /// The ledger in PostgreSQL (D-43) and the identifier hasher (D-05). Reads the connection string from
+    /// <see cref="GatewayDatabaseOptions.ConnectionStringKey"/>; the hasher needs <see cref="AddPlayerTokens"/>.
+    /// </summary>
+    public static IServiceCollection AddGatewayDatabase(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<GatewayDatabaseOptions>()
+            .Configure(o => o.ConnectionString = configuration[GatewayDatabaseOptions.ConnectionStringKey] ?? string.Empty)
+            .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), $"'{GatewayDatabaseOptions.ConnectionStringKey}' is not configured.")
+            .ValidateOnStart();
+        services.AddDbContext<GatewayDbContext>((sp, options) =>
+            options.UseNpgsql(sp.GetRequiredService<IOptions<GatewayDatabaseOptions>>().Value.ConnectionString));
+        services.TryAddScoped<ILedgerStore, EfLedgerStore>();
+        services.TryAddSingleton<IIdentifierHasher, HmacIdentifierHasher>();
+        return services;
     }
 }
