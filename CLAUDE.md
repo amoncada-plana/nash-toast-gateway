@@ -58,14 +58,17 @@ use only what Toast officially documents · every rule configurable per property
 - nConnect debits/credits use `PlayerInfo/{playerId}/Transactions?isidempotent=true` with a unique
   ExternalTransactionId (max 20 chars). After a timeout, look the posting up by ExternalTransactionId; never blind-retry.
   (`isidempotent` is not in the sandbox Swagger but works: 201 new / 200 duplicate, only for Deposit and Withdraw
-  types, V-13. The lookup works since V-14 (404 E20041 = not posted); whether recovery may re-send the same
-  idempotent POST is O-45: don't change this rule until it is decided.)
+  types, V-13. The lookup works since V-14 (404 E20041 = not posted).) Recovery is lookup only, never a re-sent POST
+  (D-46): found = POSTED; not found or unknown = redemption rejected, entry stays PENDING for the sweeper.
+- A REDEEM with a points and a comps redemption posts both in parallel, inside the per-check lock (D-47).
 - Credits always carry ReferenceTransactionId = original debit. Refunds never go to cash.
 - Voids and refunds return value for the whole check only (D-15). Toast does not document refunds: don't assume behavior
   (O-49, O-54).
-- The OASIS daily comp limit is enforced by OASIS; the gateway returns an over-limit
-  redemption in `rejectedRedemptions`.
-  (Under question: the rank limits are on TransactionType 4, but postings must be Withdraw 5: O-42.)
+- The daily comp limit caps the comp offer and is checked again before posting; an over-limit redemption posts nothing
+  and goes in `rejectedRedemptions`. Use the player system's remaining limit when it provides one; otherwise the
+  per-property limit from `IPropertySettingsProvider` (D-48). It works exactly like the OASIS rank limits: per player
+  and club rank, per transaction and per gaming day, counting everything the player spent that day as read from OASIS,
+  for Comps and Points (D-49). Whether OASIS counts Withdraw 5: O-42.
 - nConnect token is renewed in the background (assume ~60 s lifetime); never fetched on the hot path.
 - nConnect per-call timeout ~2 s; the whole Toast request must fit in 5 s including retries.
 - Toast handlers never wait on a Toast API call: menus, configuration and employees are synced to PostgreSQL.
@@ -91,7 +94,7 @@ use only what Toast officially documents · every rule configurable per property
 ## Domain glossary
 - **Player**: OASIS loyalty member · **PlayerID**: OASIS player key
 - **Points**: gameplay balance; dollars = points ÷ PointsPerDollar (OASIS setting)
-- **Comp dollars**: casino-awarded balance; daily limit enforced by OASIS
+- **Comp dollars**: casino-awarded balance; daily limit from OASIS, or per property when OASIS gives none (D-48)
 - **Offer / redemption**: points or comps applied to a Toast check as a loyalty discount (D-38)
 - **Tender**: payment method on a Toast check; not used for points or comps (D-38)
 - **Gaming day**: OASIS business day (EndOfDay / TimeZone); differs from Toast businessDate
