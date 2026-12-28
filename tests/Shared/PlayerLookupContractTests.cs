@@ -18,6 +18,7 @@ public abstract class PlayerLookupContractTests
         KeyedAccountNumberAllowed = true,
         PointsAccountType = "1",
         CompsAccountType = "2",
+        DebitTransactionType = "5",
         BalanceDisplayTemplate = "{Comp} {Points}",
     };
 
@@ -39,6 +40,7 @@ public abstract class PlayerLookupContractTests
         Assert.Equal(new PlayerCardStatus(IsActive: true, IsLost: false, IsExpired: false, IsPinProtected: false), result.Value.Card);
         Assert.Equal(12_500m, result.Value.Points?.Balance);
         Assert.Equal(45m, result.Value.Comps?.Balance);
+        Assert.Equal(("16", "17"), (result.Value.Points?.AccountKey, result.Value.Comps?.AccountKey));
         Assert.True(result.Value.IsActive);
         Assert.False(result.Value.IsBarred);
     }

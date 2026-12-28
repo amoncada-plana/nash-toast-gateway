@@ -36,6 +36,11 @@ internal sealed class NConnectOptionsValidator : IValidateOptions<NConnectOption
             failures.Add($"{nameof(NConnectOptions.RequestTimeout)} must be greater than 0 and at most 5 s.");
         }
 
+        if (options.PostingTimeout <= TimeSpan.Zero || options.PostingTimeout > TimeSpan.FromSeconds(5))
+        {
+            failures.Add($"{nameof(NConnectOptions.PostingTimeout)} must be greater than 0 and at most 5 s.");
+        }
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 
         void Require(string value, string field)

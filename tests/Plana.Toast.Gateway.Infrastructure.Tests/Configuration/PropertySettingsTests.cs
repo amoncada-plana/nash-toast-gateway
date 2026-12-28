@@ -36,6 +36,7 @@ public sealed class PropertySettingsTests
         { "KeyedAccountNumberAllowed", e => e.KeyedAccountNumberAllowed = null },
         { "PointsAccountType", e => e.PointsAccountType = " " },
         { "CompsAccountType", e => e.CompsAccountType = null },
+        { "DebitTransactionType", e => e.DebitTransactionType = "" },
         { "BalanceDisplayTemplate", e => e.BalanceDisplayTemplate = "{Nope}" },
         { "PromoAccountType", e => e.BalanceDisplayTemplate = "{Promo}" },
     };
@@ -63,6 +64,7 @@ public sealed class PropertySettingsTests
             KeyedAccountNumberAllowed = false,
             PointsAccountType = "1",
             CompsAccountType = "2",
+            DebitTransactionType = "5",
             BalanceDisplayTemplate = "{Comp}",
         };
         foreach (var restaurant in restaurants)
@@ -73,16 +75,36 @@ public sealed class PropertySettingsTests
         return entry;
     }
 
+    [Fact]
+    public void PlayerSystemWithoutPostingAdapter_StopsTheHost()
+    {
+        var entry = Entry("R1");
+        entry.PlayerSystem = "LOOKUPONLY";
+
+        var ex = Assert.Throws<OptionsValidationException>(() => Create(o => o.Properties["nash"] = entry));
+
+        Assert.Contains("Properties:nash:PlayerSystem", ex.Message, StringComparison.Ordinal);
+    }
+
     private static IPropertySettingsProvider Create(Action<PropertiesOptions> configure)
     {
         var services = new ServiceCollection();
         services.AddKeyedSingleton<IPlayerLookup, NoLookup>("FAKE");
+        services.AddKeyedSingleton<IValuePosting, NoPosting>("FAKE");
+        services.AddKeyedSingleton<IPlayerLookup, NoLookup>("LOOKUPONLY");
         services.AddPropertySettings().Configure(configure);
         return services.BuildServiceProvider().GetRequiredService<IPropertySettingsProvider>();
     }
 
     private static ValueTask<PropertySettings?> FindAsync(IPropertySettingsProvider provider, string restaurant) =>
         provider.FindByRestaurantAsync(restaurant, TestContext.Current.CancellationToken);
+
+    private sealed class NoPosting : IValuePosting
+    {
+        public Task<Result<Posting>> DebitAsync(PostingRequest request, PropertySettings property, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Result<PostingLookup>> FindPostingAsync(PostingReference reference, PropertySettings property, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
 
     private sealed class NoLookup : IPlayerLookup
     {

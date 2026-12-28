@@ -40,6 +40,7 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
         KeyedAccountNumberAllowed = false,
         PointsAccountType = "1",
         CompsAccountType = "2",
+        DebitTransactionType = "5",
         BalanceDisplayTemplate = "Comp {Comp} · Points {Points} (≈ {PointsAsDollars})",
     };
 
@@ -59,7 +60,11 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
             SearchTransactionInformation = new TransactionInformationSearch { SearchCriteria = new AccountSearchCriteria { LastName = lastName } },
         });
 
+    public InMemoryValuePosting Postings { get; } = new();
+
     IPlayerLookup IPlayerSystemResolver.GetLookup(string playerSystem) => Players;
+
+    IValuePosting IPlayerSystemResolver.GetPosting(string playerSystem) => Postings;
 
     bool IPlayerTokenService.IsToken(string value) => value.StartsWith("pt.", StringComparison.Ordinal);
 

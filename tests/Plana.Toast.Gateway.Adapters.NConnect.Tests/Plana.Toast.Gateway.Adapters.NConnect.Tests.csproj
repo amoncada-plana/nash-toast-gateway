@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\PlayerLookupContractTests.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\ValuePostingContractTests.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <ItemGroup>

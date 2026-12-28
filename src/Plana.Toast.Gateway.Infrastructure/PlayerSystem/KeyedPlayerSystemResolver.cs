@@ -8,4 +8,6 @@ namespace Plana.Toast.Gateway.Infrastructure.PlayerSystem;
 internal sealed class KeyedPlayerSystemResolver(IServiceProvider services) : IPlayerSystemResolver
 {
     public IPlayerLookup GetLookup(string playerSystem) => services.GetRequiredKeyedService<IPlayerLookup>(playerSystem);
+
+    public IValuePosting GetPosting(string playerSystem) => services.GetRequiredKeyedService<IValuePosting>(playerSystem);
 }

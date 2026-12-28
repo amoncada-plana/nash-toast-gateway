@@ -30,6 +30,8 @@ internal sealed class GatewayUnderTest : IAsyncDisposable, ILogEventSink
 
     public InMemoryPlayerLookup Players { get; } = new();
 
+    public InMemoryValuePosting Postings { get; } = new();
+
     public HttpClient Http { get; } = new(new SocketsHttpHandler { AllowAutoRedirect = false });
 
     /// <summary>Every log event as JSON, including all properties.</summary>
@@ -61,6 +63,7 @@ internal sealed class GatewayUnderTest : IAsyncDisposable, ILogEventSink
             ["Properties:nash:KeyedAccountNumberAllowed"] = "false",
             ["Properties:nash:PointsAccountType"] = "1",
             ["Properties:nash:CompsAccountType"] = "2",
+            ["Properties:nash:DebitTransactionType"] = "5",
             ["Properties:nash:BalanceDisplayTemplate"] = "Comp {Comp} · Points {Points} (≈ {PointsAsDollars})",
         };
         foreach (var (key, value) in overrides)
@@ -75,6 +78,7 @@ internal sealed class GatewayUnderTest : IAsyncDisposable, ILogEventSink
             .Destructure.With<SensitiveDataPolicy>().WriteTo.Sink(gateway));
         builder.Services.AddLoyalty(builder.Configuration);
         builder.Services.AddKeyedSingleton<IPlayerLookup>(InMemoryPlayerLookup.SystemKey, gateway.Players);
+        builder.Services.AddKeyedSingleton<IValuePosting>(InMemoryPlayerLookup.SystemKey, gateway.Postings);
 
         var app = builder.Build();
         app.MapLoyalty();

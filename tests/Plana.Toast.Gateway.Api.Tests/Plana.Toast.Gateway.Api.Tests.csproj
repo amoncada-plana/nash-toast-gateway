@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\InMemoryPlayerLookup.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\InMemoryValuePosting.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <ItemGroup>

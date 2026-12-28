@@ -33,7 +33,8 @@ internal sealed class PropertiesOptionsValidator(IServiceProviderIsKeyedService 
 
             Require(entry.PlayerSystem, nameof(PropertyEntry.PlayerSystem));
             if (!string.IsNullOrWhiteSpace(entry.PlayerSystem)
-                && !keyedServices.IsKeyedService(typeof(IPlayerLookup), entry.PlayerSystem))
+                && (!keyedServices.IsKeyedService(typeof(IPlayerLookup), entry.PlayerSystem)
+                    || !keyedServices.IsKeyedService(typeof(IValuePosting), entry.PlayerSystem)))
             {
                 Fail(nameof(PropertyEntry.PlayerSystem), $"'{entry.PlayerSystem}' has no registered adapter.");
             }
@@ -55,6 +56,7 @@ internal sealed class PropertiesOptionsValidator(IServiceProviderIsKeyedService 
 
             Require(entry.PointsAccountType, nameof(PropertyEntry.PointsAccountType));
             Require(entry.CompsAccountType, nameof(PropertyEntry.CompsAccountType));
+            Require(entry.DebitTransactionType, nameof(PropertyEntry.DebitTransactionType));
 
             if (BalanceTemplate.Validate(entry.BalanceDisplayTemplate) is { } reason)
             {

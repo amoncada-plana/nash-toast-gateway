@@ -188,7 +188,10 @@ internal sealed partial class NConnectPlayerLookup(
         return new PlayerAccountBalance(
             balance?.AccountBalance ?? 0m,
             IsFrozen: balance?.AccountFrozen is true || balance?.AccountFrozenDate is not null,
-            IsPinProtected: account.PinProtected is true);
+            IsPinProtected: account.PinProtected is true)
+        {
+            AccountKey = string.IsNullOrEmpty(account.AccountId) ? null : account.AccountId,
+        };
     }
 
     private static string? DisplayFirstName(NConnectPlayerProfile? profile) =>
