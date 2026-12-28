@@ -6,7 +6,7 @@
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 LOYALTY_REVERSE; Orders webhook (`order_updated`); Orders API |
 | Decisions | D-04, D-05, D-10, D-15, D-22, D-23, D-25, D-27, D-29, D-38 |
-| Open items | O-01, O-04, O-09, O-13, O-19, O-26, O-27, O-29, O-45, O-49, O-54 (closed: O-48 → D-38) |
+| Open items | O-01, O-04, O-09, O-13, O-19, O-26, O-27, O-29, O-49, O-54 (closed: O-48 → D-38; O-45 → D-46) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as
 > history only.

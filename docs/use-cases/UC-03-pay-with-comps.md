@@ -5,8 +5,8 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`) |
-| Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-36, D-38, D-39 |
-| Open items | O-01, O-02, O-04, O-08, O-13, O-42, O-45, O-47 (closed: O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45) |
+| Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-36, D-38, D-39, D-46, D-47, D-48, D-49 |
+| Open items | O-01, O-02, O-04, O-08, O-13, O-42, O-47 (closed: O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45; O-45 → D-46) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as
 > history only.
@@ -29,8 +29,11 @@ Same as UC-02 (offer → check-level discount → LOYALTY_REDEEM debit), with th
 
 - **Offer amount** = lowest of the comp-eligible total, the comp balance and the **remaining daily comp limit**, less
   any points offer already applied to the same items. Amounts in $, no conversion.
-- **Daily limit:** reading the remaining limit before posting is open (O-02), and so is whether OASIS enforces it on
-  Withdraw `"5"` postings (O-42, high priority). Both matter because the limit caps the offer.
+- **Daily limit (D-48):** the remaining limit from OASIS when it provides one (O-02); otherwise the daily comp limit
+  configured per property in the gateway, which works exactly like the OASIS rank limits (D-49): per player and club
+  rank, per transaction and per gaming day, counting everything the player spent from the account that day (read from
+  OASIS). It caps the offer and is checked again before posting.
+  Whether OASIS also counts Withdraw `"5"` postings is still open (O-42).
 - **LOYALTY_REDEEM:** Withdraw `"5"` on the Comp account.
 - **Points and comps on one check:** two offers, two OASIS postings, each with its own ExternalTransactionId.
 
@@ -42,7 +45,8 @@ Same as UC-02 (offer → check-level discount → LOYALTY_REDEEM debit), with th
   as UC-02.
 
 ## Business rules
-- The OASIS daily limit is the source of truth; whether OASIS enforces it on our postings is open (O-42).
+- The OASIS daily limit is used when OASIS provides it; otherwise the per-property limit in the gateway (D-48, D-49).
+  Whether OASIS enforces it on our postings is open (O-42).
 - Comps bank on the player account; expiration is managed in OASIS (no gateway logic).
 - Comps cannot pay tax: discounts apply before tax (T-51). Accepted by ECL (D-45): the guest pays no tax on the comped
   amount, and ECL pays the tax on the cost of the comp through its accounting, outside the gateway.
@@ -61,7 +65,7 @@ As UC-02, except: Comp account instead of Point account; Amount in $ (no convers
 - [ ] Without tags the whole check counts; with tags only tagged items count; a menu never read gives no offer (D-13)
 - [ ] Toast resend and nConnect timeout never cause duplicate debits
 - [ ] Every comp discount is linked to one OASIS TransactionId in the ledger; no discount without a debit
-- [ ] The remaining daily limit caps the offer (O-02, O-42)
+- [ ] The remaining daily limit caps the offer: from OASIS when provided, else the per-property limit (D-48)
 
 ## Superseded: tender flow (history, do not build)
 Replaced by D-38 on 16 Dec 2026: the Tender API does not support card swipe (D-02).

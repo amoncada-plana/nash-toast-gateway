@@ -5,8 +5,8 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`) |
-| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-33, D-36, D-38, D-39 |
-| Open items | O-01, O-04, O-08, O-13, O-42, O-45, O-47 (closed: O-16 → D-33; O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45) |
+| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-33, D-36, D-38, D-39, D-46, D-47, D-48, D-49 |
+| Open items | O-01, O-04, O-08, O-13, O-42, O-47 (closed: O-16 → D-33; O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45; O-45 → D-46) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as
 > history only.
@@ -47,7 +47,12 @@ no offer if the menu was never read; modifiers follow the parent), net after oth
 - **A1 Balance dropped since the lookup** → redemption in `rejectedRedemptions`; nothing posted (D-36).
 - **A2 Nothing eligible, or no points** → no applicable offer.
 - **A3 Check changed after the offer** → amount recalculated on the next LOYALTY_INQUIRE.
-- **A4 nConnect timeout** → look the posting up by ExternalTransactionId, never blind-retry (D-05, O-45, O-08).
+- **A4 nConnect timeout** → look the posting up by ExternalTransactionId, never re-send the POST (D-05, D-46, O-08).
+  Found → accepted (POSTED). Not found or unknown → redemption in `rejectedRedemptions`; the entry stays PENDING until
+  the sweeper confirms it (D-27); a late debit is returned by the safety net (D-29).
+- **A4b Points and comps on the same REDEEM** → both postings sent in parallel; each accepted or rejected on its own (D-47).
+- **A4c Points limit** → when a points limit applies (from OASIS, or configured per property and club rank, D-48 /
+  D-49), it caps the offer; over the limit at payment time → redemption in `rejectedRedemptions`; nothing posted.
 - **A5 Toast resend (same GUID)** → stored response; no new posting (D-23).
 - **A6 Account frozen or PIN-protected at payment time** → redemption in `rejectedRedemptions`; nothing posted.
 - **A7 Guest wants to use less than the maximum** → not documented by Toast (T-44); open O-47.

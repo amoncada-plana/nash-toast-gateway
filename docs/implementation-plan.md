@@ -206,10 +206,10 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 | P1.3.4 | 🟡 15 Dec 2026, all but the 301 (O-04) – Player search + 301 merge handling (CardSwipe / IdPrintedOnCard syntax verified, V-6; ⛔ O-15 swipe-data format, O-04 301 format; O-38 closed by V-11). Name mapping from `PlayerProfile.FirstName` / `LastName1` (`LastName2` use to be agreed in UC-01). |
 | P1.3.5 | ✅ 15 Dec 2026 (one `$select=accounts` call, V-11) – Profile/accounts + validation flags (PinProtected → reject per D-19): `GET PlayerInfo/{playerId}`, `…/Accounts`, `…/PlayerStop`; flags and fields per §4 N-07…N-09 |
 | P1.3.6 | 🟡 15 Dec 2026, in memory; `TimeRollover` not read until O-37 is confirmed – Property cache: `propertyinfo/Setting/{settingName}` for `PtsPerDollar` (PointsPerDollar), `TimeRollover` (EndOfDay) and `Server.TimeZone` (Windows time-zone ID; `Profile.TimeZone` is empty in the sandbox). Setting names from V-14; ⚠ O-37 awaits Aristocrat's confirmation that `TimeRollover` is the gaming-day boundary. Read by name only, never the full list (O-46). PointsPerDollar accepted only as a multiple of 100; otherwise keep the last good rate and raise an alert (D-33). |
-| P1.3.7 | Idempotent POST (O-39 closed, V-13: 201 / 200, TransactionId from `Location`, Withdraw `"5"` / Deposit `"2"`, positive Amount; ⛔ O-42 limits, O-45 timeout recovery, O-13 CompLocId). `Amount` is a JSON double: convert from `Money` explicitly and test the cents. |
+| P1.3.7 | Idempotent POST (O-39 closed, V-13: 201 / 200, TransactionId from `Location`, Withdraw `"5"` / Deposit `"2"`, positive Amount; ⛔ O-13 CompLocId; limits per D-48; never re-sent after a timeout, D-46). `Amount` is a JSON double: convert from `Money` explicitly and test the cents. |
 | P1.3.8 | FindPosting by ExternalTransactionId (`…/Accounts/{accountId}/Transactions/ExternalTransactions/{id}` → `Array[Transaction]`; ⛔ O-34 not-found behavior). Timeout returns Unknown. |
 | P1.3.9 | 🟡 15 Dec 2026, reads only – Error mapper → PlayerSystemError (⛔ O-04; undocumented → SystemUnavailable) |
-| P1.3.10 | Daily-limit pre-check capability (⛔ O-02: candidate data is `PlayerBalance.AccountLimitBalances` + `propertyinfo/ClubRanks` RankLimits; off until confirmed) |
+| P1.3.10 | Daily-limit source behind a port (D-48): the player system's remaining limit when it provides one (⛔ O-02: candidate data is `PlayerBalance.AccountLimitBalances` + `propertyinfo/ClubRanks` RankLimits; off until confirmed), otherwise the per-property limit from settings, working like the OASIS rank limits (D-49): per rank, per transaction and per gaming day, minus what the player spent that day per OASIS transactions; Points and Comps |
 | P1.3.11 | DI registration + metrics/tracing/redaction decorators |
 | P1.3.12 | 🟡 15 Dec 2026, UC-01 reads (package `WireMock.Net.Minimal`) – WireMock simulator built from the Swagger models (§4) and the documented PDF examples. Contract suite green. |
 | P1.3.13 | Startup / sync check: read `propertyinfo/Accounts` and `propertyinfo/TransactionType`; alert and refuse tenders if a configured AccountType / TransactionType code is missing or inactive. Match the AccountType by both code and `AccountName`. `AccountActive` may be absent: V-5 did not return it, so treat absent as unknown and log it, not as inactive. |
@@ -230,7 +230,7 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.5 Toast API client & reference-data sync
 | ID | Task |
 |---|---|
-| P1.5.1 | 📄 Toast Authentication client + typed clients, honoring documented rate limits |
+| P1.5.1 | 📄 Toast Authentication client + typed clients, honoring documented rate limits. Toast API credentials requested, not received yet (28 Dec 2026): build and test against WireMock until then. |
 | P1.5.2 | Sync Restaurants (timeZone, closeoutHour), Configuration (revenue centers, alternate payment types), Menus V2 (itemTags, groups) |
 | P1.5.3 | Scheduling + on-demand refresh (D3). Sync health. |
 | P1.5.4 | Workers host as a Windows Service |
@@ -260,10 +260,10 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 |---|---|
 | P1.8.1 | **Dropped (D-38).** RETRIEVE_DISCOUNTS |
 | P1.8.2 | Offers in LOYALTY_INQUIRE: points and comps, `selectionType` CHECK, amount set by the gateway, recalculated when Toast sends INQUIRE again; `maxRedemptions` per D-32. Less than the maximum ⛔ O-47. |
-| P1.8.3 | LOYALTY_REDEEM pipeline: idempotency → lock → resolve → eligibility → validate → PENDING → post → POSTED → store response. One posting per redemption; always ACCEPT, failures in `rejectedRedemptions`. |
-| P1.8.4 | Timeout path: Unknown → FindPosting → retry same ID if within budget, else FAILED. PENDING sweeper (D1). |
+| P1.8.3 | LOYALTY_REDEEM pipeline: idempotency → lock → resolve → eligibility → validate → PENDING → post → POSTED → store response. One posting per redemption, points and comps posted in parallel (D-47); always ACCEPT, failures in `rejectedRedemptions`. |
+| P1.8.4 | Timeout path (D-46): Unknown → FindPosting; found → POSTED; not found or unknown → rejected to Toast, entry stays PENDING; never re-sent. PENDING sweeper (D-27): found → POSTED (safety net returns it, D-29), still not found after a grace period → FAILED. |
 | P1.8.5 | Points offer and posting |
-| P1.8.6 | Comps offer and posting (daily limit caps the offer ⛔ O-02, O-42; over limit → `rejectedRedemptions`) |
+| P1.8.6 | Comps offer and posting (daily limit caps the offer: OASIS when provided, else per-property limit, D-48, D-49; over limit → `rejectedRedemptions`) |
 | P1.8.7 | **Dropped (D-38).** GRATUITY: points and comps never pay tips (D-12) |
 | P1.8.8 | Tests for points, comps and other payments on one check. Tick UC-02/03 AC. |
 

@@ -115,7 +115,7 @@ one (V-13). This replaces the "R + original" idea in UC-04, which could exceed 2
 
 **Retry after FAILED (D-44):** a credit confirmed as not posted is retried as a new entry with the **same**
 ID. If OASIS posted the first attempt after all, it answers "duplicate" instead of posting the value twice. An unknown result
-stays PENDING and is not retried (O-45). Not yet verified in the sandbox: that OASIS posts an ID it refused before, rather
+stays PENDING and is not retried (D-46, which closed O-45). Not yet verified in the sandbox: that OASIS posts an ID it refused before, rather
 than answering "duplicate".
 
 ## 3. Part 2 – Menu data for eligibility (D-13)
