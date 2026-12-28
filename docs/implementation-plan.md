@@ -240,8 +240,8 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 |---|---|
 | P1.6.1 | ✅ 15 Dec 2026 – Routing + identifier resolution order |
 | P1.6.2 | 🟡 15 Dec 2026, points → $ – Points ↔ $ with the OASIS PointsPerDollar rate (expected 100:1, one point = one cent, no rounding); never show more dollars than the player can spend (D-33) |
-| P1.6.3 | Eligibility (D-13): no tags → whole check; tags → only items tagged directly or through their group. Never read menu → no offer. Modifiers follow the parent. Exclusions. Tax never included (D-38, D-45). Alert when the mode changes. |
-| P1.6.4 | Allocation between the points and comps offers: together never above the eligible total |
+| P1.6.3 | 🟡 28 Dec 2026, calculation (`Offers/EligibleTotal`, D-50; menu port `IMenuEligibilitySource`); menu sync with P1.5 – Eligibility (D-13): no tags → whole check; tags → only items tagged directly or through their group. Never read menu → no offer. Modifiers follow the parent. Exclusions. Tax never included (D-38, D-45). Alert when the mode changes. |
+| P1.6.4 | 🟡 28 Dec 2026, offer amount (`Offers/OfferAmount`: eligible − other offer, balance, limits); REDEEM-side check with P1.8.3 – Allocation between the points and comps offers: together never above the eligible total |
 | P1.6.5 | Business date → gaming day (Toast timeZone/closeoutHour + OASIS EndOfDay) |
 | P1.6.6 | ✅ 15 Dec 2026 – Display text from per-property template (D-11), privacy suppression, balances only for swipe/keyed lookup (D-20) |
 

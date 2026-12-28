@@ -5,7 +5,7 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`) |
-| Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-36, D-38, D-39, D-46, D-47, D-48, D-49 |
+| Decisions | D-03, D-04, D-05, D-06, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-36, D-38, D-39, D-46, D-47, D-48, D-49, D-50 |
 | Open items | O-01, O-02, O-04, O-08, O-13, O-42, O-47 (closed: O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45; O-45 → D-46) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as
@@ -27,7 +27,7 @@ respecting the OASIS daily comp limit. Comps never pay tax or tips.
 ## Main flow
 Same as UC-02 (offer → check-level discount → LOYALTY_REDEEM debit), with these differences:
 
-- **Offer amount** = lowest of the comp-eligible total, the comp balance and the **remaining daily comp limit**, less
+- **Offer amount** = lowest of the comp-eligible total (computed as in UC-02, D-50), the comp balance and the **remaining daily comp limit**, less
   any points offer already applied to the same items. Amounts in $, no conversion.
 - **Daily limit (D-48):** the remaining limit from OASIS when it provides one (O-02); otherwise the daily comp limit
   configured per property in the gateway, which works exactly like the OASIS rank limits (D-49): per player and club

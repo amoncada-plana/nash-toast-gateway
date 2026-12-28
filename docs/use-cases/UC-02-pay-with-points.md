@@ -5,7 +5,7 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`) |
-| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-33, D-36, D-38, D-39, D-46, D-47, D-48, D-49 |
+| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-33, D-36, D-38, D-39, D-46, D-47, D-48, D-49, D-50 |
 | Open items | O-01, O-04, O-08, O-13, O-42, O-47 (closed: O-16 → D-33; O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45; O-45 → D-46) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as
@@ -41,7 +41,10 @@ comps and any payment method. Every discount is posted to OASIS as a debit on th
 
 **Eligible total:** selections not voided, not deferred, not HOUSE_ACCOUNT_PAY_BALANCE, eligible for points (D-13: the
 whole check when the menus have no "Points eligible" tag; otherwise only items tagged directly or through their menu group;
-no offer if the menu was never read; modifiers follow the parent), net after other discounts, never including tax (D-45).
+no offer if the menu was never read; modifiers follow the parent), never including tax (D-45). Computed from documented
+fields only (D-50): `preDiscountPrice` of those items, minus the item discounts on them that are not ours, minus every
+check-level discount that is not ours (in full). Our own discounts are left out, so the amount does not change when Toast
+asks again during payment. Modifiers are not added (`price` already includes them; `preDiscountPrice` is not documented).
 
 ## Alternate flows
 - **A1 Balance dropped since the lookup** → redemption in `rejectedRedemptions`; nothing posted (D-36).

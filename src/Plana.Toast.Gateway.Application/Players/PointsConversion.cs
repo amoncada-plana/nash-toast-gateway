@@ -21,6 +21,22 @@ public static class PointsConversion
         return Money.FromDollars(cents / 100m);
     }
 
+    /// <summary>Points to post for a dollar amount: exact, since one cent is a whole number of points (D-33).</summary>
+    public static Points ToPoints(Money dollars, int pointsPerDollar)
+    {
+        if (!IsValidRate(pointsPerDollar))
+        {
+            throw new ArgumentOutOfRangeException(nameof(pointsPerDollar), pointsPerDollar, "Must be a positive multiple of 100.");
+        }
+
+        if (dollars < Money.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(dollars), "Must not be negative.");
+        }
+
+        return Points.From(checked((long)(dollars.Amount * 100m) * (pointsPerDollar / 100)));
+    }
+
     /// <summary>Whole points available; a missing or negative balance is zero.</summary>
     public static Points Spendable(PlayerAccountBalance? account) =>
         account is { Balance: > 0 } ? Points.From((long)decimal.Floor(account.Balance)) : Points.Zero;
