@@ -32,8 +32,8 @@ internal sealed class InMemoryPlayerLookup : IPlayerLookup
         IsBarred = false,
         IsPrivate = false,
         IsPinProtected = false,
-        Points = new PlayerAccountBalance(12_500m, IsFrozen: false, IsPinProtected: false),
-        Comps = new PlayerAccountBalance(45m, IsFrozen: false, IsPinProtected: false),
+        Points = new PlayerAccountBalance(12_500m, IsFrozen: false, IsPinProtected: false) { AccountKey = "16" },
+        Comps = new PlayerAccountBalance(45m, IsFrozen: false, IsPinProtected: false) { AccountKey = "17" },
         PointsPerDollar = 100,
     };
 

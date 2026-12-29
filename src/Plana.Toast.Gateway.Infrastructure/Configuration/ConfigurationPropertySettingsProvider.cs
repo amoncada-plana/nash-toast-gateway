@@ -25,6 +25,7 @@ internal sealed class ConfigurationPropertySettingsProvider(IOptions<PropertiesO
         KeyedAccountNumberAllowed = entry.KeyedAccountNumberAllowed!.Value,
         PointsAccountType = entry.PointsAccountType!,
         CompsAccountType = entry.CompsAccountType!,
+        DebitTransactionType = entry.DebitTransactionType!,
         PromoAccountType = entry.PromoAccountType,
         BalanceDisplayTemplate = entry.BalanceDisplayTemplate!,
     };

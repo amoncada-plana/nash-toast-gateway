@@ -21,6 +21,12 @@ public sealed record PropertySettings
     /// <summary>Account type code of the comps account in the player system (O-36).</summary>
     public required string CompsAccountType { get; init; }
 
+    /// <summary>
+    /// Transaction type code of a debit in the player system (nConnect: Withdraw <c>"5"</c>, the only debit type that can be
+    /// posted idempotently; O-13, V-12, V-13).
+    /// </summary>
+    public required string DebitTransactionType { get; init; }
+
     /// <summary>Account type code of the promo account; needed only when the template uses <c>{Promo}</c>.</summary>
     public string? PromoAccountType { get; init; }
 

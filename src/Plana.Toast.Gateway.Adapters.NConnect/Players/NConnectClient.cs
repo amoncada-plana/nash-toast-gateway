@@ -6,6 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 
 using Plana.Toast.Gateway.Adapters.NConnect.Auth;
+using Plana.Toast.Gateway.Adapters.NConnect.Postings;
 
 using Polly.CircuitBreaker;
 using Polly.Timeout;
@@ -45,6 +46,15 @@ internal sealed partial class NConnectClient(HttpClient httpClient, ILogger<NCon
     public Task<NConnectReply<NConnectPropertySetting>> GetSettingAsync(string settingName, CancellationToken cancellationToken) =>
         GetAsync("property-setting", $"propertyinfo/Setting/{Uri.EscapeDataString(settingName)}",
             NConnectJsonContext.Default.NConnectPropertySetting, cancellationToken);
+
+    /// <summary>
+    /// Finds a posting by its ExternalTransactionId (V-14): a plain array; NotFound (404 E20041) means it was not posted.
+    /// </summary>
+    public Task<NConnectReply<NConnectTransaction[]>> FindTransactionsAsync(
+        string playerId, string accountId, string externalTransactionId, CancellationToken cancellationToken) =>
+        GetAsync("posting-lookup",
+            $"PlayerInfo/{Uri.EscapeDataString(playerId)}/Accounts/{Uri.EscapeDataString(accountId)}/Transactions/ExternalTransactions/{Uri.EscapeDataString(externalTransactionId)}",
+            NConnectJsonContext.Default.NConnectTransactionArray, cancellationToken);
 
     private async Task<NConnectReply<T>> GetAsync<T>(
         string operation, string relativeUri, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
@@ -97,7 +107,8 @@ internal sealed partial class NConnectClient(HttpClient httpClient, ILogger<NCon
         _ => false,
     };
 
-    private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    /// <summary>The nConnect error code of a JSON error body (O-04); null for HTML or an unexpected body.</summary>
+    internal static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.Content.Headers.ContentType?.MediaType != "application/json")
         {

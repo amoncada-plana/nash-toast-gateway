@@ -6,12 +6,17 @@ using Microsoft.Extensions.Logging;
 
 using Plana.Toast.Gateway.Adapters.NConnect.Auth;
 using Plana.Toast.Gateway.Adapters.NConnect.Players;
+using Plana.Toast.Gateway.Adapters.NConnect.Postings;
 using Plana.Toast.Gateway.Adapters.NConnect.Tests.Auth;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
 
+using WireMock;
+using WireMock.Matchers;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
+using WireMock.Types;
+using WireMock.Util;
 
 namespace Plana.Toast.Gateway.Adapters.NConnect.Tests.Players;
 
@@ -30,7 +35,10 @@ internal sealed class NConnectSimulator : IDisposable
     private readonly WireMockServer _server = WireMockServer.Start();
     private readonly ServiceProvider _services;
 
-    public NConnectSimulator(TimeSpan? attemptTimeout = null)
+    private readonly Dictionary<string, string> _postedByExternalId = new(StringComparer.Ordinal);
+    private int _nextTransactionId = 278_705;
+
+    public NConnectSimulator(TimeSpan? attemptTimeout = null, TimeSpan? postingTimeout = null)
     {
         var services = new ServiceCollection();
         services.AddLogging(l => l.AddProvider(Logs).SetMinimumLevel(LogLevel.Trace));
@@ -41,10 +49,12 @@ internal sealed class NConnectSimulator : IDisposable
             o.TokenEndpoint = new Uri("https://ids.example.test/token");
             o.ClientId = o.ClientSecret = o.Username = o.Password = o.Scope = "test";
             o.RequestTimeout = attemptTimeout ?? TimeSpan.FromSeconds(2);
+            o.PostingTimeout = postingTimeout ?? TimeSpan.FromSeconds(2);
         });
 
         // Options require https; the simulator speaks http, so only the base address is replaced.
         services.AddHttpClient<NConnectClient>(http => http.BaseAddress = new Uri(_server.Url! + BasePath));
+        services.AddHttpClient<NConnectPostingClient>(http => http.BaseAddress = new Uri(_server.Url! + BasePath));
         _services = services.BuildServiceProvider();
 
         _services.GetRequiredService<NConnectTokenCache>().Set(new NConnectAccessToken("test-token", Now.AddHours(1)));
@@ -60,6 +70,99 @@ internal sealed class NConnectSimulator : IDisposable
     public IPlayerLookup Lookup => _services.GetRequiredKeyedService<IPlayerLookup>("NCONNECT");
 
     public NConnectClient Client => _services.GetRequiredService<NConnectClient>();
+
+    public IValuePosting Postings => _services.GetRequiredKeyedService<IValuePosting>("NCONNECT");
+
+    /// <summary>Request bodies of every transaction POST received, in order.</summary>
+    public IReadOnlyList<string> PostedBodies =>
+        [.. _server.LogEntries.Where(e => e.RequestMessage!.Method == "POST").Select(e => e.RequestMessage!.Body ?? "")];
+
+    /// <summary>
+    /// OASIS idempotent postings as captured in V-13 / V-14: 201 with the TransactionId in <c>Location</c>, 200 with the same
+    /// id for a repeated ExternalTransactionId; the lookup returns an array, or 404 E20041 when nothing was posted.
+    /// </summary>
+    public NConnectSimulator WithOasisPostings()
+    {
+        _server
+            .Given(Request.Create().WithPath(BasePath + $"PlayerInfo/{PlayerId}/Transactions").WithParam("isidempotent", "true").UsingPost())
+            .AtPriority(5)
+            .RespondWith(Response.Create().WithCallback(request =>
+            {
+                var externalId = JsonNode.Parse(request.Body!)!["ExternalTransactionId"]!.GetValue<string>();
+                int status;
+                string transactionId;
+                lock (_postedByExternalId)
+                {
+                    status = _postedByExternalId.TryGetValue(externalId, out var earlier) ? 200 : 201;
+                    transactionId = earlier ?? (_nextTransactionId++).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    _postedByExternalId[externalId] = transactionId;
+                }
+
+                return new ResponseMessage
+                {
+                    StatusCode = status,
+                    Headers = new Dictionary<string, WireMockList<string>>
+                    {
+                        ["Content-Type"] = new("text/plain; charset=utf-8"),
+                        ["Location"] = new($"https://nconnect.example.test/ati.nconnectoasis/api/v1/playerinfo/{PlayerId}/transactions/{transactionId}"),
+                    },
+                    BodyData = new BodyData { BodyAsString = "Transaction added.", DetectedBodyType = BodyType.String },
+                };
+            }));
+
+        _server
+            .Given(Request.Create().WithPath(new RegexMatcher($"^{BasePath}PlayerInfo/{PlayerId}/Accounts/[^/]+/Transactions/ExternalTransactions/[^/]+$")).UsingGet())
+            .AtPriority(5)
+            .RespondWith(Response.Create().WithCallback(request =>
+            {
+                var externalId = request.Path[(request.Path.LastIndexOf('/') + 1)..];
+                string? transactionId;
+                lock (_postedByExternalId)
+                {
+                    _postedByExternalId.TryGetValue(externalId, out transactionId);
+                }
+
+                var body = transactionId is null
+                    ? new JsonObject { ["ErrorCode"] = "E20041", ["ErrorDescription"] = "text", ["AdditionalInformation"] = "" }.ToJsonString()
+                    : new JsonArray(new JsonObject
+                    {
+                        ["AccountId"] = "17",
+                        ["TransactionId"] = transactionId,
+                        ["TransactionType"] = "5",
+                        ["ExternalTransactionId"] = externalId,
+                        ["Amount"] = -12.34m,
+                        ["Comment"] = "Toast check 1042",
+                        ["CreateDateTime"] = "2026-12-14T06:57:06.227",
+                        ["UserId"] = "1409",
+                        ["AccountName"] = "Comps",
+                        ["AccountType"] = "2",
+                    }).ToJsonString();
+
+                return new ResponseMessage
+                {
+                    StatusCode = transactionId is null ? 404 : 200,
+                    Headers = new Dictionary<string, WireMockList<string>> { ["Content-Type"] = new("application/json; charset=utf-8") },
+                    BodyData = new BodyData { BodyAsString = body, DetectedBodyType = BodyType.String },
+                };
+            }));
+
+        return this;
+    }
+
+    /// <summary>Answers every transaction POST with <paramref name="response"/>.</summary>
+    public void Post(IResponseBuilder response, int priority = 1) => _server
+        .Given(Request.Create().WithPath(BasePath + $"PlayerInfo/{PlayerId}/Transactions").UsingPost())
+        .AtPriority(priority)
+        .RespondWith(response);
+
+    public static IResponseBuilder Text(int status, string? location = null)
+    {
+        var response = Response.Create().WithStatusCode(status).WithHeader("Content-Type", "text/plain; charset=utf-8").WithBody("Transaction added.");
+        return location is null ? response : response.WithHeader("Location", location);
+    }
+
+    public static IResponseBuilder ErrorBody(int status, string code) => JsonResponse(
+        status, new JsonObject { ["ErrorCode"] = code, ["ErrorDescription"] = "text", ["AdditionalInformation"] = "" });
 
     public T Service<T>()
         where T : notnull => _services.GetRequiredService<T>();

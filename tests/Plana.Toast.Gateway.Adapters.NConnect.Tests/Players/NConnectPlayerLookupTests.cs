@@ -19,6 +19,7 @@ public sealed class NConnectPlayerLookupTests : IDisposable
         KeyedAccountNumberAllowed = false,
         PointsAccountType = "1",
         CompsAccountType = "2",
+        DebitTransactionType = "5",
         PromoAccountType = "4",
         BalanceDisplayTemplate = "{Comp}",
     };

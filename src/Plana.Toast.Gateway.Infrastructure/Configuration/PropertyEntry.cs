@@ -18,6 +18,9 @@ public sealed class PropertyEntry
     /// <summary>Account type code of the comps account.</summary>
     public string? CompsAccountType { get; set; }
 
+    /// <summary>Transaction type code of a debit (nConnect Withdraw <c>"5"</c>).</summary>
+    public string? DebitTransactionType { get; set; }
+
     /// <summary>Account type code of the promo account (optional).</summary>
     public string? PromoAccountType { get; set; }
 

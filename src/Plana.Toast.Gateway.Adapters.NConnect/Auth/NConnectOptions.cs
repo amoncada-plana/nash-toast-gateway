@@ -41,4 +41,11 @@ public sealed class NConnectOptions
 
     /// <summary>Per-call timeout for the token request (CLAUDE.md: nConnect calls ~2 s).</summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Timeout of one posting (POST). A posting is sent once and never retried (D-46): when it times out, the outcome is
+    /// unknown and the posting is looked up. Same default as the other calls (CLAUDE.md: ~2 s); the first sandbox posting
+    /// took 2.5 s (O-08).
+    /// </summary>
+    public TimeSpan PostingTimeout { get; set; } = TimeSpan.FromSeconds(2);
 }

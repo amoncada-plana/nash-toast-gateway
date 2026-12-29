@@ -21,6 +21,19 @@ public sealed class NConnectOptionsValidatorTests
         Assert.True(new NConnectOptionsValidator().Validate(null, Valid()).Succeeded);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5001)]
+    public void PostingTimeoutOutOfRange_Fails(int milliseconds)
+    {
+        var options = Valid();
+        options.PostingTimeout = TimeSpan.FromMilliseconds(milliseconds);
+
+        var result = new NConnectOptionsValidator().Validate(null, options);
+
+        Assert.Contains(nameof(NConnectOptions.PostingTimeout), result.FailureMessage, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void HttpEndpoint_Fails()
     {
