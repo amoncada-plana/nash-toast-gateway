@@ -27,6 +27,15 @@ public sealed record PropertySettings
     /// </summary>
     public required string DebitTransactionType { get; init; }
 
+    /// <summary>
+    /// Name of the Toast menu tag that marks items or menu groups points may pay (D-13), e.g. <c>Points eligible</c>.
+    /// Compared without regard to case. When no item of the menu has it, the whole check counts.
+    /// </summary>
+    public required string PointsEligibleTag { get; init; }
+
+    /// <summary>Name of the Toast menu tag for comps (D-13), e.g. <c>Comp eligible</c>. Compared without regard to case.</summary>
+    public required string CompsEligibleTag { get; init; }
+
     /// <summary>Account type code of the promo account; needed only when the template uses <c>{Promo}</c>.</summary>
     public string? PromoAccountType { get; init; }
 

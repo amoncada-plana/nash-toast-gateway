@@ -17,6 +17,10 @@ internal sealed class ConfigurationPropertySettingsProvider(IOptions<PropertiesO
     public ValueTask<PropertySettings?> FindByRestaurantAsync(string restaurantExternalId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(_byRestaurant.GetValueOrDefault(restaurantExternalId));
 
+    public ValueTask<IReadOnlyList<RestaurantSettings>> ListRestaurantsAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<RestaurantSettings>>(
+            [.. _byRestaurant.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase).Select(r => new RestaurantSettings(r.Key, r.Value))]);
+
     // Required values were checked by PropertiesOptionsValidator.
     private static PropertySettings ToSettings(string id, PropertyEntry entry) => new()
     {
@@ -26,6 +30,8 @@ internal sealed class ConfigurationPropertySettingsProvider(IOptions<PropertiesO
         PointsAccountType = entry.PointsAccountType!,
         CompsAccountType = entry.CompsAccountType!,
         DebitTransactionType = entry.DebitTransactionType!,
+        PointsEligibleTag = entry.PointsEligibleTag!.Trim(),
+        CompsEligibleTag = entry.CompsEligibleTag!.Trim(),
         PromoAccountType = entry.PromoAccountType,
         BalanceDisplayTemplate = entry.BalanceDisplayTemplate!,
     };

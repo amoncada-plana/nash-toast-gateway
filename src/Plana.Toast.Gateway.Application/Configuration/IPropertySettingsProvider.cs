@@ -5,4 +5,7 @@ public interface IPropertySettingsProvider
 {
     /// <summary>The property of a Toast restaurant, or null when the restaurant is not on the allow-list.</summary>
     ValueTask<PropertySettings?> FindByRestaurantAsync(string restaurantExternalId, CancellationToken cancellationToken);
+
+    /// <summary>Every allowed restaurant with its property, e.g. for the menu sync.</summary>
+    ValueTask<IReadOnlyList<RestaurantSettings>> ListRestaurantsAsync(CancellationToken cancellationToken);
 }

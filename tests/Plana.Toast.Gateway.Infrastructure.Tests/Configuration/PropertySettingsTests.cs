@@ -37,6 +37,8 @@ public sealed class PropertySettingsTests
         { "PointsAccountType", e => e.PointsAccountType = " " },
         { "CompsAccountType", e => e.CompsAccountType = null },
         { "DebitTransactionType", e => e.DebitTransactionType = "" },
+        { "PointsEligibleTag", e => e.PointsEligibleTag = " " },
+        { "CompsEligibleTag", e => e.CompsEligibleTag = null },
         { "BalanceDisplayTemplate", e => e.BalanceDisplayTemplate = "{Nope}" },
         { "PromoAccountType", e => e.BalanceDisplayTemplate = "{Promo}" },
     };
@@ -54,6 +56,20 @@ public sealed class PropertySettingsTests
     }
 
     [Fact]
+    public async Task ListRestaurants_ReturnsEveryRestaurantWithItsProperty_AndTrimmedTagNames()
+    {
+        var entry = Entry("R2", "R1");
+        entry.PointsEligibleTag = "  Points eligible ";
+        var provider = Create(o => o.Properties["nash"] = entry);
+
+        var restaurants = await provider.ListRestaurantsAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["R1", "R2"], restaurants.Select(r => r.RestaurantExternalId));
+        Assert.All(restaurants, r => Assert.Equal("nash", r.Property.Id));
+        Assert.Equal("Points eligible", restaurants[0].Property.PointsEligibleTag);
+    }
+
+    [Fact]
     public void NoProperties_StopsTheHost() => Assert.Throws<OptionsValidationException>(() => Create(_ => { }));
 
     private static PropertyEntry Entry(params string[] restaurants)
@@ -65,6 +81,8 @@ public sealed class PropertySettingsTests
             PointsAccountType = "1",
             CompsAccountType = "2",
             DebitTransactionType = "5",
+            PointsEligibleTag = "Points eligible",
+            CompsEligibleTag = "Comp eligible",
             BalanceDisplayTemplate = "{Comp}",
         };
         foreach (var restaurant in restaurants)

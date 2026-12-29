@@ -41,6 +41,8 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
         PointsAccountType = "1",
         CompsAccountType = "2",
         DebitTransactionType = "5",
+        PointsEligibleTag = "Points eligible",
+        CompsEligibleTag = "Comp eligible",
         BalanceDisplayTemplate = "Comp {Comp} · Points {Points} (≈ {PointsAsDollars})",
     };
 

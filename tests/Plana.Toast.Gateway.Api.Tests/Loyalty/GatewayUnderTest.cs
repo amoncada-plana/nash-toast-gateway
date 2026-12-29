@@ -64,6 +64,8 @@ internal sealed class GatewayUnderTest : IAsyncDisposable, ILogEventSink
             ["Properties:nash:PointsAccountType"] = "1",
             ["Properties:nash:CompsAccountType"] = "2",
             ["Properties:nash:DebitTransactionType"] = "5",
+            ["Properties:nash:PointsEligibleTag"] = "Points eligible",
+            ["Properties:nash:CompsEligibleTag"] = "Comp eligible",
             ["Properties:nash:BalanceDisplayTemplate"] = "Comp {Comp} · Points {Points} (≈ {PointsAsDollars})",
         };
         foreach (var (key, value) in overrides)

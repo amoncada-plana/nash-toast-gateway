@@ -57,6 +57,8 @@ internal sealed class PropertiesOptionsValidator(IServiceProviderIsKeyedService 
             Require(entry.PointsAccountType, nameof(PropertyEntry.PointsAccountType));
             Require(entry.CompsAccountType, nameof(PropertyEntry.CompsAccountType));
             Require(entry.DebitTransactionType, nameof(PropertyEntry.DebitTransactionType));
+            Require(entry.PointsEligibleTag, nameof(PropertyEntry.PointsEligibleTag));
+            Require(entry.CompsEligibleTag, nameof(PropertyEntry.CompsEligibleTag));
 
             if (BalanceTemplate.Validate(entry.BalanceDisplayTemplate) is { } reason)
             {
