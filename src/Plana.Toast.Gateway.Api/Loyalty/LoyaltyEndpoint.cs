@@ -112,7 +112,7 @@ internal sealed partial class LoyaltyEndpoint(
             return Failure(LoyaltyErrors.InvalidRequest);
         }
 
-        return await dispatcher.DispatchAsync(type, new LoyaltyRequest(property, transactionGuid, transaction), cancellationToken).ConfigureAwait(false);
+        return await dispatcher.DispatchAsync(type, new LoyaltyRequest(property, restaurant!, transactionGuid, transaction), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<LoyaltyTransaction?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)

@@ -27,6 +27,8 @@ internal static class LoyaltyRegistration
         services.AddSingleton<IInboundAuthenticator, StaticApiKeyAuthenticator>();
         services.AddSingleton<IValidator<LoyaltyTransaction>, LoyaltyTransactionValidator>();
         services.AddSingleton<ICardValueParser, DigitsCardValueParser>();
+        // CheckOfferProvider (P1.8.2) replaces this together with the REDEEM posting (P1.8.3): until REDEEM debits OASIS it rejects
+        // every redemption, so offering one now would show staff a discount that is removed at payment (D-39).
         services.AddSingleton<ILoyaltyOfferProvider, NoLoyaltyOffers>();
         services.AddScoped<PlayerIdentification>();
 

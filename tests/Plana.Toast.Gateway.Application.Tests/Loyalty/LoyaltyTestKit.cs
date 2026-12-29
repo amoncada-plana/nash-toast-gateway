@@ -13,6 +13,7 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
 {
     public const string Card = "123456789012345678";
     public const string TransactionGuid = "22222222-2222-2222-2222-222222222222";
+    public const string RestaurantExternalId = "fd9b342c-9986-4c5e-978f-7c2ec9184479";
 
     private readonly LoyaltyDispatcher _dispatcher;
 
@@ -48,7 +49,7 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
 
     public Task<Result<LoyaltyTransactionResponse>> SendAsync(LoyaltyTransactionType type, LoyaltyTransaction? transaction = null) =>
         _dispatcher.DispatchAsync(
-            type, new LoyaltyRequest(Property, TransactionGuid, transaction ?? new LoyaltyTransaction()), TestContext.Current.CancellationToken);
+            type, new LoyaltyRequest(Property, RestaurantExternalId, TransactionGuid, transaction ?? new LoyaltyTransaction()), TestContext.Current.CancellationToken);
 
     public Task<Result<LoyaltyTransactionResponse>> InquireAsync(string? identifier, params Redemption[] redemptions) =>
         SendAsync(LoyaltyTransactionType.LoyaltyInquire, new LoyaltyTransaction
