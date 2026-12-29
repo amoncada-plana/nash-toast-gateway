@@ -259,7 +259,7 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 | ID | Task |
 |---|---|
 | P1.8.1 | **Dropped (D-38).** RETRIEVE_DISCOUNTS |
-| P1.8.2 | Offers in LOYALTY_INQUIRE: points and comps, `selectionType` CHECK, amount set by the gateway, recalculated when Toast sends INQUIRE again; `maxRedemptions` per D-32. Less than the maximum ⛔ O-47. |
+| P1.8.2 | 🟡 29 Dec 2026, built and tested (`Offers/CheckOfferProvider`); **not registered in the Api yet**: it goes live together with the REDEEM posting (P1.8.3), so no discount is ever given that REDEEM would refuse (D-39). Limits come through `IOfferLimitSource` (P1.8.4). – Offers in LOYALTY_INQUIRE: points and comps, `selectionType` CHECK, amount set by the gateway, recalculated when Toast sends INQUIRE again; `maxRedemptions` per D-32; redemptions sent back are kept or rejected (T-45); no offers after a name / phone / email search; private players get offers (D-51). Less than the maximum ⛔ O-47. |
 | P1.8.3 | LOYALTY_REDEEM pipeline: idempotency → lock → resolve → eligibility → validate → PENDING → post → POSTED → store response. One posting per redemption, points and comps posted in parallel (D-47); always ACCEPT, failures in `rejectedRedemptions`. |
 | P1.8.4 | Timeout path (D-46): Unknown → FindPosting; found → POSTED; not found or unknown → rejected to Toast, entry stays PENDING; never re-sent. PENDING sweeper (D-27): found → POSTED (safety net returns it, D-29), still not found after a grace period → FAILED. |
 | P1.8.5 | Points offer and posting |
