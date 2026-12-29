@@ -3,6 +3,7 @@ using Plana.Toast.Gateway.Adapters.NConnect.Auth;
 using Plana.Toast.Gateway.Infrastructure;
 using Plana.Toast.Gateway.Infrastructure.Configuration;
 using Plana.Toast.Gateway.Workers.Menus;
+using Plana.Toast.Gateway.Workers.Postings;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -24,6 +25,7 @@ builder.Services.AddNConnectAdapter().BindConfiguration(NConnectOptions.SectionN
 builder.Services.AddPropertySettings().Bind(builder.Configuration);
 builder.Services.AddGatewayDatabase(builder.Configuration);
 builder.Services.AddMenuSync(builder.Configuration);
+builder.Services.AddPendingSweep();
 
 var host = builder.Build();
 

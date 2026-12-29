@@ -89,9 +89,9 @@ public sealed class LoyaltyRedeemTests
     public async Task Resend_AfterAPostingTimedOut_DoesNotPostAgain()
     {
         var kit = Kit();
-        kit.Postings.LosesAnswers = true;
+        kit.Postings.TimesOutBeforePosting = true;
         await RedeemAsync(kit, Comps(45m));
-        kit.Postings.LosesAnswers = false;
+        kit.Postings.TimesOutBeforePosting = false;
 
         var again = (await RedeemAsync(kit, Comps(45m))).Value;
 
@@ -157,16 +157,46 @@ public sealed class LoyaltyRedeemTests
     }
 
     [Fact]
-    public async Task UnknownOutcome_IsRejected_AndTheEntryStaysPending()
+    public async Task UnknownOutcome_FoundByTheLookup_IsPosted_AndAccepted()
     {
         var kit = Kit();
         kit.Postings.LosesAnswers = true; // posted in the player system, but the answer is lost
 
         var response = (await RedeemAsync(kit, Comps(45m))).Value;
 
+        Assert.Equal(CompsDiscount, Assert.Single(response.CheckResponse!.AppliedRedemptions!).AppliedDiscountGuid);
+        Assert.Null(response.CheckResponse.RejectedRedemptions);
+        var entry = Assert.Single(kit.Ledger.Entries);
+        Assert.Equal(LedgerEntryStatus.Posted, entry.Status);
+        Assert.NotNull(entry.ProviderTransactionId);
+        Assert.Single(kit.Postings.Sent); // looked up, never sent again (D-46)
+    }
+
+    [Fact]
+    public async Task UnknownOutcome_NotFound_IsRejected_AndTheEntryStaysPending()
+    {
+        var kit = Kit();
+        kit.Postings.TimesOutBeforePosting = true;
+
+        var response = (await RedeemAsync(kit, Comps(45m))).Value;
+
         Assert.Equal(LoyaltyRedeemHandler.Unavailable, Assert.Single(response.CheckResponse!.RejectedRedemptions!).Message);
-        Assert.Equal(LedgerEntryStatus.Pending, Assert.Single(kit.Ledger.Entries).Status); // for the lookup (D-46)
-        Assert.Single(kit.Postings.Sent); // never sent again
+        Assert.Equal(LedgerEntryStatus.Pending, Assert.Single(kit.Ledger.Entries).Status); // OASIS may not have finished: sweeper (D-46)
+        Assert.Single(kit.Postings.Sent);
+    }
+
+    [Fact]
+    public async Task UnknownOutcome_LookupFails_IsRejected_AndTheEntryStaysPending()
+    {
+        var kit = Kit();
+        kit.Postings.LosesAnswers = true;
+        kit.Postings.LookupFails = true;
+
+        var response = (await RedeemAsync(kit, Comps(45m), Points(25m))).Value;
+
+        Assert.Equal(2, response.CheckResponse!.RejectedRedemptions!.Count);
+        Assert.All(kit.Ledger.Entries, e => Assert.Equal(LedgerEntryStatus.Pending, e.Status));
+        Assert.Equal(2, kit.Postings.Sent.Count);
     }
 
     [Fact]

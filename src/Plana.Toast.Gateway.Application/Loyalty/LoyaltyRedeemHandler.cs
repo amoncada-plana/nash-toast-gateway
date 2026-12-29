@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using Plana.Toast.Gateway.Application.Common;
+using Plana.Toast.Gateway.Application.Configuration;
 using Plana.Toast.Gateway.Application.Ledger;
 using Plana.Toast.Gateway.Application.Players;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
@@ -12,7 +13,8 @@ namespace Plana.Toast.Gateway.Application.Loyalty;
 /// LOYALTY_REDEEM (UC-02, UC-03): one OASIS debit per points or comps redemption on the check (D-38). Inside the per-check
 /// lock (D-28): replay check (D-05, D-23) → the player is read again, which re-checks PIN, stops and frozen accounts (D-19)
 /// and gives fresh balances (D-36) → the offer rules judge each redemption again, with the limits (D-48, D-49, D-51) →
-/// ledger PENDING → the postings, in parallel (D-47) → POSTED or FAILED; an unknown outcome stays PENDING (D-46) → the answer
+/// ledger PENDING → the postings, in parallel (D-47) → POSTED or FAILED; an unknown outcome is looked up by its key and, if not
+/// found, stays PENDING for the sweeper (D-46) → the answer
 /// is saved for a repeat. Always ACCEPT: a redemption that is not posted goes in <c>rejectedRedemptions</c>, so no discount
 /// stays on the check without a debit.
 /// </summary>
@@ -135,18 +137,26 @@ public sealed class LoyaltyRedeemHandler(
         var results = await Task.WhenAll(debits.Select(d => posting.DebitAsync(d.Request, request.Property, cancellationToken)))
             .ConfigureAwait(false);
 
+        // An unknown outcome is looked up by its key, never sent again (D-46); the lookups also run in parallel.
+        var lookups = await Task.WhenAll(debits.Select((d, i) => results[i].IsFailure && results[i].Error == PostingErrors.OutcomeUnknown
+                ? LookUpAsync(posting, d, request.Property, cancellationToken)
+                : Task.FromResult<Posting?>(null)))
+            .ConfigureAwait(false);
+
         var applied = new List<Redemption>();
         for (var i = 0; i < debits.Count; i++)
         {
             var (debit, result) = (debits[i], results[i]);
-            if (result.IsSuccess)
+            var posted = result.IsSuccess ? result.Value : lookups[i];
+            if (posted is not null)
             {
-                await ChangeAsync(debit.Entry, LedgerEntryStatus.Posted, reason: null, result.Value.TransactionId).ConfigureAwait(false);
+                await ChangeAsync(debit.Entry, LedgerEntryStatus.Posted, reason: null, posted.TransactionId).ConfigureAwait(false);
                 applied.Add(debit.Redemption);
             }
             else if (result.Error == PostingErrors.OutcomeUnknown)
             {
-                // Maybe posted, maybe not: never sent again (D-46). The entry stays PENDING for the lookup.
+                // Not found, or the lookup failed: "not found" right after a timeout may only mean OASIS has not finished.
+                // Rejected (no discount without a debit); the entry stays PENDING for the sweeper (D-27, D-46).
                 rejected.Add(Reject(debit.Redemption, Unavailable));
             }
             else
@@ -231,6 +241,24 @@ public sealed class LoyaltyRedeemHandler(
             Comment = checkNumber is { Length: > 0 } ? $"Toast check {Fit(checkNumber, MaxCheckNumberLength)}" : "Toast check",
         };
         return new Debit(accepted.Redemption, entry.Value, posting);
+    }
+
+    /// <summary>
+    /// The posting of a debit whose outcome is unknown, or null when it was not found, the lookup failed, or the request ran
+    /// out of time: then the answer to Toast is still given and saved.
+    /// </summary>
+    private static async Task<Posting?> LookUpAsync(
+        IValuePosting posting, Debit debit, PropertySettings property, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var found = await posting.FindPostingAsync(PostingReference.For(debit.Request), property, cancellationToken).ConfigureAwait(false);
+            return found.IsSuccess ? found.Value.Posting : null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     /// <summary>Records what the player system answered. Not cancelled: a debit that was posted must be recorded as posted.</summary>
