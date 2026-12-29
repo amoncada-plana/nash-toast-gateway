@@ -13,6 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\InMemoryLedgerStore.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\InMemoryValuePosting.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Plana.Toast.Gateway.Workers\Plana.Toast.Gateway.Workers.csproj" />
   </ItemGroup>
 
