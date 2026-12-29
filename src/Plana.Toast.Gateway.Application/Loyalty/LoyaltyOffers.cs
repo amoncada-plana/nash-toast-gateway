@@ -11,4 +11,8 @@ public sealed record LoyaltyOffers(
     IReadOnlyList<Offer> Offers,
     int MaxRedemptions,
     IReadOnlyList<Redemption>? Applied = null,
-    IReadOnlyList<RejectedRedemption>? Rejected = null);
+    IReadOnlyList<RejectedRedemption>? Rejected = null)
+{
+    /// <summary>The <see cref="Applied"/> redemptions with their kind and amount, in the same order: what LOYALTY_REDEEM posts.</summary>
+    public IReadOnlyList<AcceptedRedemption> Accepted { get; init; } = [];
+}

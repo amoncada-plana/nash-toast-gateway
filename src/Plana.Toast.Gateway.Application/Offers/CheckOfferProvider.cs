@@ -57,7 +57,7 @@ public sealed class CheckOfferProvider(IMenuEligibilitySource menus, IOfferLimit
 
         // Toast sends the redemptions already on the check (T-45): keep those still valid, in the order sent.
         var accepted = new Dictionary<PlayerAccountKind, Money>();
-        var applied = new List<Redemption>();
+        var applied = new List<AcceptedRedemption>();
         var rejected = new List<RejectedRedemption>();
         foreach (var redemption in submitted)
         {
@@ -65,7 +65,7 @@ public sealed class CheckOfferProvider(IMenuEligibilitySource menus, IOfferLimit
             if (reason is null)
             {
                 accepted[kind] = amount;
-                applied.Add(redemption);
+                applied.Add(new AcceptedRedemption(redemption, kind, amount, budgets[kind]!.Eligible));
             }
             else
             {
@@ -94,8 +94,11 @@ public sealed class CheckOfferProvider(IMenuEligibilitySource menus, IOfferLimit
         return new LoyaltyOffers(
             offers,
             MaxRedemptions: offers.Count,
-            Applied: applied.Count > 0 ? applied : null,
-            Rejected: rejected.Count > 0 ? rejected : null);
+            Applied: applied.Count > 0 ? [.. applied.Select(a => a.Redemption)] : null,
+            Rejected: rejected.Count > 0 ? rejected : null)
+        {
+            Accepted = applied,
+        };
     }
 
     private static string? Judge(

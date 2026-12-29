@@ -3,8 +3,8 @@ using Plana.Toast.Gateway.Application.Players;
 namespace Plana.Toast.Gateway.Application.Loyalty;
 
 /// <summary>
-/// Returns no offers and <c>maxRedemptions = 0</c> (D-32), and rejects every submitted redemption, until the D-38 offers
-/// are built (D-39).
+/// Returns no offers and <c>maxRedemptions = 0</c> (D-32), and rejects every submitted redemption (D-39). No longer
+/// registered in the Api, which uses <c>Offers.CheckOfferProvider</c>; kept for tests that need no offers.
 /// </summary>
 public sealed class NoLoyaltyOffers : ILoyaltyOfferProvider
 {

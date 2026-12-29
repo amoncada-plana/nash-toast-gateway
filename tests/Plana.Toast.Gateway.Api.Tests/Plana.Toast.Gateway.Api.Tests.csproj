@@ -16,6 +16,11 @@
   <ItemGroup>
     <Compile Include="..\Shared\InMemoryPlayerLookup.cs" LinkBase="Shared" />
     <Compile Include="..\Shared\InMemoryValuePosting.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\InMemoryLedgerStore.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\InMemoryCheckLock.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\Sha256IdentifierHasher.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\InMemoryMenuEligibility.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\FixedOfferLimits.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <ItemGroup>

@@ -32,7 +32,7 @@ public sealed class LoyaltyOtherTypesTests
 
         var result = await new LoyaltyTestKit().SendAsync(LoyaltyTransactionType.LoyaltyRedeem, new LoyaltyTransaction
         {
-            CheckTransactionInformation = new TransactionInformationCheck { Redemptions = [redemption] },
+            CheckTransactionInformation = new TransactionInformationCheck { LoyaltyIdentifier = LoyaltyTestKit.Card, Redemptions = [redemption] },
         });
 
         Assert.Equal(LoyaltyTransactionStatus.Accept, result.Value.TransactionStatus);

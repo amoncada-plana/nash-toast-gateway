@@ -1,7 +1,12 @@
 using System.Text.Json;
 
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Plana.Toast.Gateway.Api.Loyalty;
+using Plana.Toast.Gateway.Application.Ledger;
+using Plana.Toast.Gateway.Application.Offers;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
 using Plana.Toast.Gateway.Tests.Shared;
 
@@ -211,6 +216,80 @@ public sealed class LoyaltyEndpointTests
     [InlineData("PlayerToken:Keys:1:Key", "AAAA")]
     public async Task InvalidConfiguration_StopsTheHost(string key, string? value) =>
         await Assert.ThrowsAsync<OptionsValidationException>(() => GatewayUnderTest.StartAsync((key, value)));
+
+    [Fact]
+    public async Task InquireThenRedeem_OffersComps_AndPostsTheDebitOnce()
+    {
+        await using var gateway = await GatewayUnderTest.StartAsync();
+        // Written with ' for readability; a steak of $40 on an untagged menu.
+        const string Selections = "'selections':[{'guid':'s-1','item':{'guid':'steak'},'itemGroup':{'guid':'food'},'quantity':1,'preDiscountPrice':40.00,'price':40.00}]";
+        var inquire = Json("{'checkTransactionInformation':{'loyaltyIdentifier':'" + GatewayUnderTest.Card + "','check':{'guid':'check-1'," + Selections + "}}}");
+        var redeem = Json(
+            "{'checkTransactionInformation':{'loyaltyIdentifier':'" + GatewayUnderTest.Card + "','orderGuid':'order-1',"
+            + "'check':{'guid':'check-1','displayNumber':'42'," + Selections + ",'appliedDiscounts':[{'guid':'d-1','discountAmount':40.00}]},"
+            + "'redemptions':[{'identifier':'PLAYER_COMPS','appliedDiscountGuid':'d-1','amount':40.00}]}}");
+
+        var (_, offered) = await gateway.SendAsync("LOYALTY_INQUIRE", inquire);
+        using (var json = JsonDocument.Parse(offered))
+        {
+            var offers = json.RootElement.GetProperty("checkResponse").GetProperty("offers");
+            Assert.Equal(
+                ["PLAYER_COMPS 40.00", "PLAYER_POINTS 40.00"],
+                offers.EnumerateArray().Select(o => $"{o.GetProperty("identifier").GetString()} {o.GetProperty("amount").GetDecimal():0.00}"));
+        }
+
+        var first = await gateway.SendAsync("LOYALTY_REDEEM", redeem);
+        var again = await gateway.SendAsync("LOYALTY_REDEEM", redeem);
+
+        Assert.Equal(200, first.Status);
+        Assert.Contains("\"appliedRedemptions\":[{\"identifier\":\"PLAYER_COMPS\"", first.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("rejectedRedemptions", first.Body, StringComparison.Ordinal);
+        Assert.Equal(first, again); // D-23: the saved answer
+        Assert.Equal(40.00m, Assert.Single(gateway.Postings.Sent).Amount.Units);
+        Assert.Equal(LedgerEntryStatus.Posted, Assert.Single(gateway.Ledger.Entries).Status);
+    }
+
+    [Fact]
+    public async Task Redeem_SameGuidForAnotherPlayer_IsHttp500_AndLoggedWithoutPlayerData()
+    {
+        await using var gateway = await GatewayUnderTest.StartAsync();
+        const string OtherCard = "987654321098765432";
+        gateway.Players.Add(OtherCard, InMemoryPlayerLookup.Player("900000602"));
+
+        await gateway.SendAsync("LOYALTY_REDEEM", RedeemBody(GatewayUnderTest.Card));
+        var other = await gateway.SendAsync("LOYALTY_REDEEM", RedeemBody(OtherCard));
+
+        Assert.Equal((500, ""), other);
+        Assert.Single(gateway.Postings.Sent);
+        var logs = gateway.Logs;
+        Assert.Contains("was already used for another player", logs, StringComparison.Ordinal);
+        Assert.Contains("22222222-2222-2222-2222-222222222222", logs, StringComparison.Ordinal);
+        Assert.Contains("check-1", logs, StringComparison.Ordinal);
+        Assert.Contains("PLAYER_COMPS 40.00 (discount d-1)", logs, StringComparison.Ordinal);
+        Assert.DoesNotContain(OtherCard, logs, StringComparison.Ordinal);
+        Assert.DoesNotContain(GatewayUnderTest.Card, logs, StringComparison.Ordinal);
+        Assert.DoesNotContain("900000602", logs, StringComparison.Ordinal);
+        Assert.DoesNotContain("900000601", logs, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Production_HasNoLimitSourceYet_SoNothingIsOffered()
+    {
+        var services = new ServiceCollection();
+        services.AddLoyalty(new ConfigurationBuilder().Build());
+
+        var limits = Assert.Single(services, d => d.ServiceType == typeof(IOfferLimitSource));
+        Assert.Equal(typeof(UnreadableOfferLimits), limits.ImplementationType);
+    }
+
+    private static string Json(string singleQuoted) => singleQuoted.Replace('\'', '"');
+
+    /// <summary>Comps $40 on a $40 check, for the given card.</summary>
+    private static string RedeemBody(string card) => Json(
+        "{'checkTransactionInformation':{'loyaltyIdentifier':'" + card + "','orderGuid':'order-1',"
+        + "'check':{'guid':'check-1','displayNumber':'42','selections':[{'guid':'s-1','item':{'guid':'steak'},'itemGroup':{'guid':'food'},"
+        + "'quantity':1,'preDiscountPrice':40.00,'price':40.00}],'appliedDiscounts':[{'guid':'d-1','discountAmount':40.00}]},"
+        + "'redemptions':[{'identifier':'PLAYER_COMPS','appliedDiscountGuid':'d-1','amount':40.00}]}}");
 
     private static string Status(string code) => $$"""{"transactionStatus":"{{code}}"}""";
 

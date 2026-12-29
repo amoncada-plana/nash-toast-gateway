@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 using FluentValidation;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Plana.Toast.Gateway.Api.Inbound;
 using Plana.Toast.Gateway.Application.Common;
 using Plana.Toast.Gateway.Application.Configuration;
+using Plana.Toast.Gateway.Application.Ledger;
 using Plana.Toast.Gateway.Application.Loyalty;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
 using Plana.Toast.Gateway.Contracts.Toast;
@@ -32,6 +34,7 @@ internal sealed partial class LoyaltyEndpoint(
     public const string Route = "/toast/loyalty";
 
     private const int MaxHeaderLength = 100;
+    private const int MaxLoggedRedemptions = 10;
 
     /// <summary>Handles one request.</summary>
     public async Task<IResult> HandleAsync(HttpContext context)
@@ -112,8 +115,26 @@ internal sealed partial class LoyaltyEndpoint(
             return Failure(LoyaltyErrors.InvalidRequest);
         }
 
-        return await dispatcher.DispatchAsync(type, new LoyaltyRequest(property, restaurant!, transactionGuid, transaction), cancellationToken).ConfigureAwait(false);
+        var result = await dispatcher.DispatchAsync(type, new LoyaltyRequest(property, restaurant!, transactionGuid, transaction), cancellationToken).ConfigureAwait(false);
+        if (result.IsFailure && result.Error == LedgerErrors.PlayerMismatch)
+        {
+            var information = transaction.CheckTransactionInformation;
+            LogPlayerMismatch(logger, transactionGuid, typeName, property.Id, restaurant!, information?.OrderGuid,
+                information?.Check?.Guid, information?.Check?.DisplayNumber, Describe(information?.Redemptions));
+        }
+
+        return result;
     }
+
+    /// <summary>Offer, amount and discount of each redemption; Toast identifiers only, no player data.</summary>
+    private static string Describe(IReadOnlyList<Redemption>? redemptions) =>
+        redemptions is { Count: > 0 }
+            ? string.Join("; ", redemptions.Take(MaxLoggedRedemptions).Select(r =>
+                $"{Cut(r.Identifier)} {r.Amount?.ToString("0.00", CultureInfo.InvariantCulture) ?? "-"} (discount {Cut(r.AppliedDiscountGuid)})"))
+            : "none";
+
+    private static string Cut(string? value) =>
+        value is null ? "-" : value.Length <= MaxHeaderLength ? value : value[..MaxHeaderLength] + "…";
 
     private static async Task<LoyaltyTransaction?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
     {
@@ -157,4 +178,21 @@ internal sealed partial class LoyaltyEndpoint(
 
     [LoggerMessage(EventId = 2003, Level = LogLevel.Error, Message = "Loyalty {TransactionType} failed unexpectedly.")]
     private static partial void LogUnexpected(ILogger logger, Exception exception, string? transactionType);
+
+    // D-05 / D-52 (7): the loyalty identifier (card data or token) and the player IDs are never logged; the first request is
+    // in the ledger (toast_transaction) under the same GUID and type.
+    [LoggerMessage(EventId = 2004, Level = LogLevel.Warning,
+        Message = "Loyalty {TransactionType} refused with HTTP 500: Toast-Transaction-GUID {TransactionGuid} was already used for another player, "
+            + "so nothing was posted (D-05). Property {PropertyId}, restaurant {RestaurantExternalId}, order {OrderGuid}, check {CheckGuid} "
+            + "number {CheckNumber}, redemptions: {Redemptions}. The first request is in the ledger under the same GUID and type.")]
+    private static partial void LogPlayerMismatch(
+        ILogger logger,
+        string transactionGuid,
+        string? transactionType,
+        string propertyId,
+        string restaurantExternalId,
+        string? orderGuid,
+        string? checkGuid,
+        string? checkNumber,
+        string redemptions);
 }

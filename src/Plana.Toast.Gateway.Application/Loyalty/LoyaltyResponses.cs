@@ -6,7 +6,8 @@ namespace Plana.Toast.Gateway.Application.Loyalty;
 /// <summary>Responses shared by the loyalty handlers.</summary>
 internal static class LoyaltyResponses
 {
-    private const string OfferNotAvailable = "Offer not available.";
+    /// <summary>Rejection text: not one of our offers, or nothing can be paid with it now.</summary>
+    public const string OfferNotAvailable = "Offer not available.";
 
     public static Result<LoyaltyTransactionResponse> Accept(ResponseCheck? check = null) =>
         Result<LoyaltyTransactionResponse>.Success(new LoyaltyTransactionResponse
@@ -16,11 +17,11 @@ internal static class LoyaltyResponses
         });
 
     /// <summary>
-    /// Rejects every submitted redemption (T-46). The gateway offers nothing today (D-39), so accepting one would give
-    /// a discount that is never debited. Null when there is nothing to reject.
+    /// Rejects every submitted redemption (T-46), so no discount stays on the check without a debit (D-39). Null when there
+    /// is nothing to reject.
     /// </summary>
-    public static IReadOnlyList<RejectedRedemption>? RejectAll(IReadOnlyList<Redemption>? redemptions) =>
+    public static IReadOnlyList<RejectedRedemption>? RejectAll(IReadOnlyList<Redemption>? redemptions, string message = OfferNotAvailable) =>
         redemptions is { Count: > 0 }
-            ? [.. redemptions.Select(r => new RejectedRedemption { Redemption = r, Message = OfferNotAvailable })]
+            ? [.. redemptions.Select(r => new RejectedRedemption { Redemption = r, Message = message })]
             : null;
 }
