@@ -230,8 +230,8 @@ Exit: agreed Toast test cases pass; ECL UAT sign-off; pilot outlet live at The N
 ### P1.5 Toast API client & reference-data sync
 | ID | Task |
 |---|---|
-| P1.5.1 | 📄 Toast Authentication client + typed clients, honoring documented rate limits. Toast API credentials requested, not received yet (28 Dec 2026): build and test against WireMock until then. |
-| P1.5.2 | Sync Restaurants (timeZone, closeoutHour), Configuration (revenue centers, alternate payment types), Menus V2 (itemTags, groups) |
+| P1.5.1 | 🟡 Toast Authentication client + typed clients, honoring documented rate limits. Toast API credentials requested, not received yet (28 Dec 2026). **29 Dec 2026:** login (T-58) with token cache, bearer handler and Menus client (T-59) in Infrastructure (`AddToastApi`), tested against a stub; retry honours 429 / Retry-After (T-34). Still to do: sandbox check with real credentials and the Toast API host per environment. |
+| P1.5.2 | 🟡 Sync Restaurants (timeZone, closeoutHour), Configuration (revenue centers, alternate payment types), Menus V2 (itemTags, groups). **29 Dec 2026, Menus V2 done:** tables `menu_sync` / `menu_item` (migration `MenuData`, ledger-schema-proposal.md Part 2), `MenuSync` (reads `/menus` only when `/metadata` changes; a failure keeps the last good copy), tag names per property (`PointsEligibleTag`, `CompsEligibleTag`), `IMenuEligibilitySource` for offers. Workers job `MenuSyncService`, off (`MenuSync:Enabled`) until the credentials arrive. Restaurants and Configuration: not started. |
 | P1.5.3 | Scheduling + on-demand refresh (D3). Sync health. |
 | P1.5.4 | Workers host as a Windows Service |
 

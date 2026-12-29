@@ -20,6 +20,8 @@ public sealed class NConnectPlayerLookupTests : IDisposable
         PointsAccountType = "1",
         CompsAccountType = "2",
         DebitTransactionType = "5",
+        PointsEligibleTag = "Points eligible",
+        CompsEligibleTag = "Comp eligible",
         PromoAccountType = "4",
         BalanceDisplayTemplate = "{Comp}",
     };

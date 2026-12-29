@@ -21,6 +21,12 @@ public sealed class PropertyEntry
     /// <summary>Transaction type code of a debit (nConnect Withdraw <c>"5"</c>).</summary>
     public string? DebitTransactionType { get; set; }
 
+    /// <summary>Toast menu tag name for points-eligible items or groups (D-13).</summary>
+    public string? PointsEligibleTag { get; set; }
+
+    /// <summary>Toast menu tag name for comp-eligible items or groups (D-13).</summary>
+    public string? CompsEligibleTag { get; set; }
+
     /// <summary>Account type code of the promo account (optional).</summary>
     public string? PromoAccountType { get; set; }
 

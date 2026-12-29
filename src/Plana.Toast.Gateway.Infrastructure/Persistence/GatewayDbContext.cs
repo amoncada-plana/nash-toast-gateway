@@ -11,6 +11,10 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
 
     internal DbSet<LedgerEntryHistoryRow> LedgerEntryHistory => Set<LedgerEntryHistoryRow>();
 
+    internal DbSet<MenuSyncRow> MenuSyncs => Set<MenuSyncRow>();
+
+    internal DbSet<MenuItemRow> MenuItems => Set<MenuItemRow>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
