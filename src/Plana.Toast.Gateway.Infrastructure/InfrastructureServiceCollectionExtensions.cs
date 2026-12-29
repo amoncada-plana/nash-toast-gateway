@@ -105,6 +105,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddDbContext<GatewayDbContext>((sp, options) =>
             options.UseNpgsql(sp.GetRequiredService<IOptions<GatewayDatabaseOptions>>().Value.ConnectionString));
         services.TryAddScoped<ILedgerStore, EfLedgerStore>();
+        services.TryAddSingleton<ICheckLock, PostgresCheckLock>();
         services.TryAddScoped<IMenuStore, EfMenuStore>();
         services.TryAddScoped<IMenuEligibilitySource, StoredMenuEligibility>();
         services.TryAddSingleton<IIdentifierHasher, HmacIdentifierHasher>();

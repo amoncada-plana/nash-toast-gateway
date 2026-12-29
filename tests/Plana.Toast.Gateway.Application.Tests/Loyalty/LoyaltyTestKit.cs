@@ -1,5 +1,6 @@
 using Plana.Toast.Gateway.Application.Common;
 using Plana.Toast.Gateway.Application.Configuration;
+using Plana.Toast.Gateway.Application.Ledger;
 using Plana.Toast.Gateway.Application.Loyalty;
 using Plana.Toast.Gateway.Application.Players;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
@@ -21,11 +22,12 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
     {
         Players.Add(Card, player ?? InMemoryPlayerLookup.Player(), printedNumber: "5550001");
         var identification = new PlayerIdentification(this, this, new DigitsCardValueParser());
+        offers ??= new NoLoyaltyOffers();
         _dispatcher = new LoyaltyDispatcher(
         [
-            new LoyaltyInquireHandler(identification, this, offers ?? new NoLoyaltyOffers()),
+            new LoyaltyInquireHandler(identification, this, offers),
             new LoyaltySearchHandler(this, this),
-            new LoyaltyRedeemHandler(),
+            new LoyaltyRedeemHandler(Locks, new ToastReplayGuard(Ledger, new Sha256IdentifierHasher()), Ledger, identification, offers, this),
             new LoyaltyReverseHandler(),
             new LoyaltyAccrueHandler(),
             new LoyaltySignupHandler(),
@@ -49,7 +51,7 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
 
     public Task<Result<LoyaltyTransactionResponse>> SendAsync(LoyaltyTransactionType type, LoyaltyTransaction? transaction = null) =>
         _dispatcher.DispatchAsync(
-            type, new LoyaltyRequest(Property, RestaurantExternalId, TransactionGuid, transaction ?? new LoyaltyTransaction()), TestContext.Current.CancellationToken);
+            type, new LoyaltyRequest(Property, RestaurantExternalId, NextTransactionGuid, transaction ?? new LoyaltyTransaction()), TestContext.Current.CancellationToken);
 
     public Task<Result<LoyaltyTransactionResponse>> InquireAsync(string? identifier, params Redemption[] redemptions) =>
         SendAsync(LoyaltyTransactionType.LoyaltyInquire, new LoyaltyTransaction
@@ -64,6 +66,13 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
         });
 
     public InMemoryValuePosting Postings { get; } = new();
+
+    public InMemoryLedgerStore Ledger { get; } = new();
+
+    public InMemoryCheckLock Locks { get; } = new();
+
+    /// <summary>Toast-Transaction-GUID of the next request.</summary>
+    public string NextTransactionGuid { get; set; } = TransactionGuid;
 
     IPlayerLookup IPlayerSystemResolver.GetLookup(string playerSystem) => Players;
 

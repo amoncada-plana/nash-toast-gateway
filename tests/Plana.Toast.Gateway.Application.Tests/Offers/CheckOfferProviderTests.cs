@@ -1,4 +1,4 @@
-﻿using Plana.Toast.Gateway.Application.Common;
+using Plana.Toast.Gateway.Application.Common;
 using Plana.Toast.Gateway.Application.Configuration;
 using Plana.Toast.Gateway.Application.Loyalty;
 using Plana.Toast.Gateway.Application.Offers;
@@ -20,8 +20,8 @@ public sealed class CheckOfferProviderTests
     private const string Food = "group-food";
     private const string Drinks = "group-drinks";
 
-    private readonly Menus _menus = new();
-    private readonly Limits _limits = new();
+    private readonly InMemoryMenuEligibility _menus = new();
+    private readonly FixedOfferLimits _limits = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -294,29 +294,5 @@ public sealed class CheckOfferProviderTests
         });
         return new CheckOfferProvider(_menus, _limits)
             .GetOffersAsync(new IdentifiedPlayer(player ?? InMemoryPlayerLookup.Player(), method), request, Ct);
-    }
-
-    private sealed class Menus : IMenuEligibilitySource
-    {
-        public MenuEligibility? Eligibility { get; set; } = MenuEligibility.Untagged;
-
-        public string? AskedFor { get; private set; }
-
-        public Task<MenuEligibility?> FindAsync(string restaurantExternalId, CancellationToken cancellationToken)
-        {
-            AskedFor = restaurantExternalId;
-            return Task.FromResult(Eligibility);
-        }
-    }
-
-    private sealed class Limits : IOfferLimitSource
-    {
-        public Result<OfferLimits> Points { get; set; } = Result<OfferLimits>.Success(OfferLimits.None);
-
-        public Result<OfferLimits> Comps { get; set; } = Result<OfferLimits>.Success(OfferLimits.None);
-
-        public Task<Result<OfferLimits>> GetAsync(
-            IdentifiedPlayer player, PropertySettings property, PlayerAccountKind kind, CancellationToken cancellationToken) =>
-            Task.FromResult(kind == PlayerAccountKind.Points ? Points : Comps);
     }
 }

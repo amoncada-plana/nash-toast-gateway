@@ -7,6 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Plana.Toast.Gateway.Api.Logging;
 using Plana.Toast.Gateway.Api.Loyalty;
+using Plana.Toast.Gateway.Application.Ledger;
+using Plana.Toast.Gateway.Application.Offers;
+using Plana.Toast.Gateway.Application.Ports.Menus;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
 using Plana.Toast.Gateway.Tests.Shared;
 
@@ -31,6 +34,14 @@ internal sealed class GatewayUnderTest : IAsyncDisposable, ILogEventSink
     public InMemoryPlayerLookup Players { get; } = new();
 
     public InMemoryValuePosting Postings { get; } = new();
+
+    public InMemoryLedgerStore Ledger { get; } = new();
+
+    /// <summary>Menu tags; untagged by default, so the whole check counts.</summary>
+    public InMemoryMenuEligibility Menus { get; } = new();
+
+    /// <summary>No limits by default. Production has no limit source yet (P1.8.6), so it offers nothing.</summary>
+    public FixedOfferLimits Limits { get; } = new();
 
     public HttpClient Http { get; } = new(new SocketsHttpHandler { AllowAutoRedirect = false });
 
@@ -81,6 +92,11 @@ internal sealed class GatewayUnderTest : IAsyncDisposable, ILogEventSink
         builder.Services.AddLoyalty(builder.Configuration);
         builder.Services.AddKeyedSingleton<IPlayerLookup>(InMemoryPlayerLookup.SystemKey, gateway.Players);
         builder.Services.AddKeyedSingleton<IValuePosting>(InMemoryPlayerLookup.SystemKey, gateway.Postings);
+        builder.Services.AddSingleton<ILedgerStore>(gateway.Ledger);
+        builder.Services.AddSingleton<ICheckLock>(new InMemoryCheckLock());
+        builder.Services.AddSingleton<IIdentifierHasher>(new Sha256IdentifierHasher());
+        builder.Services.AddSingleton<IMenuEligibilitySource>(gateway.Menus);
+        builder.Services.AddSingleton<IOfferLimitSource>(gateway.Limits);
 
         var app = builder.Build();
         app.MapLoyalty();
