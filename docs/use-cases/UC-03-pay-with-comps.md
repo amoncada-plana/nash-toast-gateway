@@ -58,14 +58,18 @@ Same as UC-02 (offer → check-level discount → LOYALTY_REDEEM debit), with th
 As UC-02, except: Comp account instead of Point account; Amount in $ (no conversion).
 
 ## Acceptance criteria
-- [ ] Comps cover all or part of the eligible amount of a check
-- [ ] Comps with points, cash and card on one check works (e.g., $100 check: $25 comps, $10 points, $65 card)
-- [ ] An over-limit redemption posts nothing and is returned in `rejectedRedemptions`
-- [ ] Comps never pay tax or tips
-- [ ] Without tags the whole check counts; with tags only tagged items count; a menu never read gives no offer (D-13)
-- [ ] Toast resend and nConnect timeout never cause duplicate debits
-- [ ] Every comp discount is linked to one OASIS TransactionId in the ledger; no discount without a debit
-- [ ] The remaining daily limit caps the offer: from OASIS when provided, else the per-property limit (D-48)
+Checked 31 Dec 2026 by tests (P1.8.8): `PayWithPointsAndCompsAcceptanceTests`, `LoyaltyRedeemTests`,
+`CheckOfferProviderTests`, `ConfiguredOfferLimitsTests`, `EligibleTotalTests`.
+
+- [x] Comps cover all or part of the eligible amount of a check
+- [x] Comps with points, cash and card on one check works (e.g., $100 check: $25 comps, $10 points, $65 card)
+- [x] An over-limit redemption posts nothing and is returned in `rejectedRedemptions`
+- [x] Comps never pay tax or tips (offers never include tax, D-45; the Loyalty check carries no tips)
+- [x] Without tags the whole check counts; with tags only tagged items count; a menu never read gives no offer (D-13)
+- [x] Toast resend and nConnect timeout never cause duplicate debits
+- [x] Every comp discount is linked to one OASIS TransactionId in the ledger; no discount without a debit
+- [ ] The remaining daily limit caps the offer: from OASIS when provided, else the per-property limit (D-48).
+      The per-property limit is done and tested (D-54); the limit OASIS provides waits for O-02.
 
 ## Superseded: tender flow (history, do not build)
 Replaced by D-38 on 16 Dec 2026: the Tender API does not support card swipe (D-02).

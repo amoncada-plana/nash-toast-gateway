@@ -19,10 +19,17 @@ internal sealed class LoyaltyTestKit : IPlayerSystemResolver, IPlayerTokenServic
     private readonly LoyaltyDispatcher _dispatcher;
 
     public LoyaltyTestKit(PlayerSnapshot? player = null, ILoyaltyOfferProvider? offers = null)
+        : this(player, _ => offers ?? new NoLoyaltyOffers())
     {
+    }
+
+    /// <summary>For offers that read the kit's own player system, e.g. through <c>ConfiguredOfferLimits</c>.</summary>
+    public LoyaltyTestKit(PlayerSnapshot? player, Func<IPlayerSystemResolver, ILoyaltyOfferProvider> makeOffers)
+    {
+        ArgumentNullException.ThrowIfNull(makeOffers);
         Players.Add(Card, player ?? InMemoryPlayerLookup.Player(), printedNumber: "5550001");
         var identification = new PlayerIdentification(this, this, new DigitsCardValueParser());
-        offers ??= new NoLoyaltyOffers();
+        var offers = makeOffers(this);
         _dispatcher = new LoyaltyDispatcher(
         [
             new LoyaltyInquireHandler(identification, this, offers),
