@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using Plana.Toast.Gateway.Application.Common;
 using Plana.Toast.Gateway.Application.Configuration;
+using Plana.Toast.Gateway.Application.Ledger;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
 
 namespace Plana.Toast.Gateway.Adapters.NConnect.Players;
@@ -21,6 +22,9 @@ internal sealed partial class NConnectPlayerLookup(
     /// The PDF gives 100 as the default page size (N-06).
     /// </summary>
     internal const int MaxSearchMatches = 100;
+
+    /// <summary>Most transaction pages read for one day's spending; more fails rather than overrun the time budget (O-08).</summary>
+    internal const int MaxTransactionPages = 10;
 
     public Task<Result<PlayerSnapshot>> FindByCardAsync(
         string cardValue, PropertySettings property, CancellationToken cancellationToken) =>
@@ -80,6 +84,105 @@ internal sealed partial class NConnectPlayerLookup(
                 terms.Add(new KeyValuePair<string, string>(field, value));
             }
         }
+    }
+
+    /// <summary>
+    /// What the player took from the account this gaming day (D-49): the sum of every withdrawal posted since the gaming day
+    /// started (<c>TimeRollover</c> in <c>Server.TimeZone</c>), whoever posted it, less the gateway's own credits that return
+    /// one of those withdrawals. The list is newest first, so reading stops at the first row of an earlier day.
+    /// </summary>
+    public async Task<Result<decimal>> GetSpentTodayAsync(
+        PlayerRef player, string accountKey, PropertySettings property, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+
+        if (settings.GamingDayStart(timeProvider.GetUtcNow()) is not { } dayStart)
+        {
+            return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
+        }
+
+        var spent = 0m;
+        var debits = new HashSet<string>(StringComparer.Ordinal);
+        var credits = new List<(string DebitKey, decimal Amount)>();
+        string? skip = null;
+        for (var pageNumber = 0; pageNumber < MaxTransactionPages; pageNumber++)
+        {
+            var page = await client.ListTransactionsAsync(player.PlayerKey, accountKey, skip, cancellationToken).ConfigureAwait(false);
+            if (page.Outcome == NConnectOutcome.NotFound)
+            {
+                return Result<decimal>.Success(Total());
+            }
+
+            if (page.Outcome == NConnectOutcome.Unavailable)
+            {
+                return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
+            }
+
+            foreach (var row in page.Value?.Items ?? [])
+            {
+                // A row without a date or amount cannot be placed in a day, so the total would be a guess.
+                if (row.CreateDateTime is not { } posted || row.Amount is not { } amount)
+                {
+                    LogUnreadableTransaction(logger);
+                    return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
+                }
+
+                if (posted < dayStart)
+                {
+                    return Result<decimal>.Success(Total());
+                }
+
+                if (amount < 0m)
+                {
+                    spent -= amount;
+                    if (PostingIds.IsDebit(row.ExternalTransactionId))
+                    {
+                        debits.Add(row.ExternalTransactionId!);
+                    }
+                }
+                else if (amount > 0m && PostingIds.IsCredit(row.ExternalTransactionId))
+                {
+                    credits.Add(("D" + row.ExternalTransactionId![1..], amount));
+                }
+            }
+
+            if (NextSkip(page.Value?.NextPageLink) is not { } next || next == skip)
+            {
+                return Result<decimal>.Success(Total());
+            }
+
+            skip = next;
+        }
+
+        // Too many transactions today to read within the time budget (O-08).
+        LogTooManyTransactions(logger, MaxTransactionPages);
+        return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
+
+        // A credit returns its debit only when that debit is one of today's; an earlier day's refund does not raise today's limit.
+        decimal Total() =>
+            Math.Max(0m, spent - credits.Where(c => debits.Contains(c.DebitKey)).Sum(c => c.Amount));
+    }
+
+    /// <summary>The <c>$skip</c> value of a <c>NextPageLink</c>; null when there is no next page.</summary>
+    internal static string? NextSkip(string? nextPageLink)
+    {
+        if (string.IsNullOrWhiteSpace(nextPageLink))
+        {
+            return null;
+        }
+
+        var query = nextPageLink.IndexOf('?', StringComparison.Ordinal) is var mark and >= 0 ? nextPageLink[(mark + 1)..] : string.Empty;
+        foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = part.Split('=', 2);
+            if (pair.Length == 2 && Uri.UnescapeDataString(pair[0]) == "$skip")
+            {
+                var value = Uri.UnescapeDataString(pair[1]);
+                return value.Length == 0 ? null : value;
+            }
+        }
+
+        return null;
     }
 
     private async Task<Result<PlayerSnapshot>> FindOneAsync(
@@ -169,6 +272,7 @@ internal sealed partial class NConnectPlayerLookup(
             Comps = FindAccount(balances, property.CompsAccountType),
             Promo = FindAccount(balances, property.PromoAccountType),
             PointsPerDollar = settings.PointsPerDollar,
+            RankName = string.IsNullOrWhiteSpace(profile.RankName) ? null : profile.RankName.Trim(),
         });
     }
 
@@ -201,4 +305,12 @@ internal sealed partial class NConnectPlayerLookup(
 
     [LoggerMessage(EventId = 1220, Level = LogLevel.Warning, Message = "nConnect player search returned {Count} matches; refused.")]
     private static partial void LogTooManyMatches(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 1221, Level = LogLevel.Warning,
+        Message = "nConnect account transaction without CreateDateTime or Amount; today's spending is not known.")]
+    private static partial void LogUnreadableTransaction(ILogger logger);
+
+    [LoggerMessage(EventId = 1222, Level = LogLevel.Warning,
+        Message = "More than {Pages} pages of today's account transactions; today's spending is not known.")]
+    private static partial void LogTooManyTransactions(ILogger logger, int pages);
 }

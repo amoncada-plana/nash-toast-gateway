@@ -68,8 +68,48 @@ internal sealed class PropertiesOptionsValidator(IServiceProviderIsKeyedService 
             {
                 Require(entry.PromoAccountType, nameof(PropertyEntry.PromoAccountType));
             }
+
+            // D-49: points in whole points, comps in cents; a limit is positive when set.
+            CheckLimits(entry.Limits?.Points, "Limits:Points", wholeUnits: true, Fail);
+            CheckLimits(entry.Limits?.Comps, "Limits:Comps", wholeUnits: false, Fail);
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+    }
+
+    private static void CheckLimits(AccountLimitsEntry? limits, string path, bool wholeUnits, Action<string, string> fail)
+    {
+        if (limits is null)
+        {
+            return;
+        }
+
+        Check(limits.PerTransaction, $"{path}:{nameof(AccountLimitsEntry.PerTransaction)}");
+        Check(limits.Daily, $"{path}:{nameof(AccountLimitsEntry.Daily)}");
+        foreach (var (rank, values) in limits.Ranks)
+        {
+            if (string.IsNullOrWhiteSpace(rank))
+            {
+                fail($"{path}:{nameof(AccountLimitsEntry.Ranks)}", "has an empty rank name.");
+                continue;
+            }
+
+            Check(values.PerTransaction, $"{path}:{nameof(AccountLimitsEntry.Ranks)}:{rank}:{nameof(AccountLimitEntry.PerTransaction)}");
+            Check(values.Daily, $"{path}:{nameof(AccountLimitsEntry.Ranks)}:{rank}:{nameof(AccountLimitEntry.Daily)}");
+        }
+
+        void Check(decimal? value, string field)
+        {
+            if (value is not { } amount)
+            {
+                return;
+            }
+
+            var decimals = wholeUnits ? 0 : 2;
+            if (amount <= 0m || decimal.Round(amount, decimals) != amount)
+            {
+                fail(field, wholeUnits ? "must be a positive whole number of points." : "must be a positive dollar amount in cents.");
+            }
+        }
     }
 }

@@ -56,6 +56,17 @@ internal sealed partial class NConnectClient(HttpClient httpClient, ILogger<NCon
             $"PlayerInfo/{Uri.EscapeDataString(playerId)}/Accounts/{Uri.EscapeDataString(accountId)}/Transactions/ExternalTransactions/{Uri.EscapeDataString(externalTransactionId)}",
             NConnectJsonContext.Default.NConnectTransactionArray, cancellationToken);
 
+    /// <summary>
+    /// One page of an account's transactions, newest first (V-14). <paramref name="skip"/> is the <c>$skip</c> value of the
+    /// previous page's <c>NextPageLink</c>; null for the first page. NotFound means no transactions.
+    /// </summary>
+    public Task<NConnectReply<NConnectTransactionPage>> ListTransactionsAsync(
+        string playerId, string accountId, string? skip, CancellationToken cancellationToken) =>
+        GetAsync("account-transactions",
+            $"PlayerInfo/{Uri.EscapeDataString(playerId)}/Accounts/{Uri.EscapeDataString(accountId)}/Transactions"
+                + (skip is null ? string.Empty : $"?$skip={Uri.EscapeDataString(skip)}"),
+            NConnectJsonContext.Default.NConnectTransactionPage, cancellationToken);
+
     private async Task<NConnectReply<T>> GetAsync<T>(
         string operation, string relativeUri, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
         where T : class

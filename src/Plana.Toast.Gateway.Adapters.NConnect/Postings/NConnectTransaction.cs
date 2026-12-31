@@ -19,4 +19,8 @@ internal sealed class NConnectTransaction
 
     [JsonPropertyName("Amount")]
     public decimal? Amount { get; init; }
+
+    /// <summary>When it was posted, in nConnect server local time without an offset (V-14).</summary>
+    [JsonPropertyName("CreateDateTime")]
+    public DateTime? CreateDateTime { get; init; }
 }

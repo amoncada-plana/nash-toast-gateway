@@ -32,4 +32,7 @@ public sealed class PropertyEntry
 
     /// <summary>Balance summary template (D-11).</summary>
     public string? BalanceDisplayTemplate { get; set; }
+
+    /// <summary>The gateway's own points and comps limits (D-48, D-49); none when left out.</summary>
+    public PropertyLimitsEntry? Limits { get; set; }
 }

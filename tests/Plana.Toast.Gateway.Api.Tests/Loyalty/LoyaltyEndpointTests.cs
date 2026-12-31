@@ -273,13 +273,13 @@ public sealed class LoyaltyEndpointTests
     }
 
     [Fact]
-    public void Production_HasNoLimitSourceYet_SoNothingIsOffered()
+    public void Production_UsesTheConfiguredLimits()
     {
         var services = new ServiceCollection();
         services.AddLoyalty(new ConfigurationBuilder().Build());
 
         var limits = Assert.Single(services, d => d.ServiceType == typeof(IOfferLimitSource));
-        Assert.Equal(typeof(UnreadableOfferLimits), limits.ImplementationType);
+        Assert.Equal(typeof(ConfiguredOfferLimits), limits.ImplementationType);
     }
 
     private static string Json(string singleQuoted) => singleQuoted.Replace('\'', '"');

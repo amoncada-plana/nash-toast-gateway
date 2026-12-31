@@ -5,7 +5,7 @@
 | Status | In scope |
 | Phase | 1 |
 | Toast API | Loyalty API 1.1.0 (`POST /toast/loyalty`) |
-| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-33, D-36, D-38, D-39, D-46, D-47, D-48, D-49, D-50, D-51, D-52, D-53 |
+| Decisions | D-03, D-04, D-05, D-10, D-12, D-13, D-15, D-19, D-22, D-23, D-27, D-28, D-29, D-32, D-33, D-36, D-38, D-39, D-46, D-47, D-48, D-49, D-50, D-51, D-52, D-53, D-54 |
 | Open items | O-01, O-04, O-08, O-13, O-42, O-47 (closed: O-16 → D-33; O-17, O-32 → D-13; O-18, O-25 and O-48 → D-38; O-10 → D-45; O-45 → D-46) |
 
 > **Implementation: Toast Loyalty API (D-38, accepted 16 Dec 2026).** The earlier tender design is kept at the end as

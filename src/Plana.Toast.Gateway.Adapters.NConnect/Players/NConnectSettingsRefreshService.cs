@@ -20,6 +20,10 @@ internal sealed partial class NConnectSettingsRefreshService(
 {
     internal const string PointsPerDollarSetting = "PtsPerDollar";
     internal const string TimeZoneSetting = "Server.TimeZone";
+    internal const string RolloverSetting = "TimeRollover";
+
+    // "3:00 AM" as read in V-14; 24-hour forms are accepted too.
+    private static readonly string[] RolloverFormats = ["h:mm tt", "h:mm:ss tt", "H:mm", "H:mm:ss"];
 
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
@@ -51,6 +55,7 @@ internal sealed partial class NConnectSettingsRefreshService(
     {
         var rate = await client.GetSettingAsync(PointsPerDollarSetting, cancellationToken).ConfigureAwait(false);
         var zone = await client.GetSettingAsync(TimeZoneSetting, cancellationToken).ConfigureAwait(false);
+        var rollover = await client.GetSettingAsync(RolloverSetting, cancellationToken).ConfigureAwait(false);
 
         var rateIsValid = int.TryParse(rate.Value?.SettingValue, NumberStyles.None, CultureInfo.InvariantCulture, out var pointsPerDollar)
             && PointsConversion.IsValidRate(pointsPerDollar);
@@ -73,7 +78,18 @@ internal sealed partial class NConnectSettingsRefreshService(
             LogInvalidSetting(logger, TimeZoneSetting);
         }
 
-        return rateIsValid && zoneIsValid;
+        var rolloverIsValid = DateTime.TryParseExact(
+            rollover.Value?.SettingValue?.Trim(), RolloverFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time);
+        if (rolloverIsValid)
+        {
+            cache.GamingDayRollover = time.TimeOfDay;
+        }
+        else if (rollover.Outcome == NConnectOutcome.Found)
+        {
+            LogInvalidSetting(logger, RolloverSetting);
+        }
+
+        return rateIsValid && zoneIsValid && rolloverIsValid;
     }
 
     [LoggerMessage(EventId = 1210, Level = LogLevel.Error,

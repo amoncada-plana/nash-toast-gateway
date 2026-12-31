@@ -61,6 +61,7 @@ internal sealed class NConnectSimulator : IDisposable
         Settings = _services.GetRequiredService<NConnectSettingsCache>();
         Settings.PointsPerDollar = 100;
         Settings.TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Pacific Standard Time");
+        Settings.GamingDayRollover = TimeSpan.FromHours(3);
     }
 
     public RecordingLoggerProvider Logs { get; } = new();
@@ -224,6 +225,12 @@ internal sealed class NConnectSimulator : IDisposable
 
     public void Search(string search, JsonNode body) => _server
         .Given(Request.Create().WithPath(BasePath + "PlayerInfo").WithParam("$search", search).UsingGet())
+        .AtPriority(1)
+        .RespondWith(JsonResponse(200, body));
+
+    /// <summary>A page of account transactions for the given <c>$skip</c> (V-14 paging).</summary>
+    public void TransactionPage(string path, string skip, JsonNode body) => _server
+        .Given(Request.Create().WithPath(BasePath + path).WithParam("$skip", skip).UsingGet())
         .AtPriority(1)
         .RespondWith(JsonResponse(200, body));
 
