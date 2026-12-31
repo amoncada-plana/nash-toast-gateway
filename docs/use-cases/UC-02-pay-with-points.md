@@ -80,15 +80,19 @@ PlayerID · account · points and $ amount · eligible total (D-43) · status ·
 employee (filled later from the Orders API, D-10).
 
 ## Acceptance criteria
-- [ ] Points cover all or part of the eligible amount of a check
-- [ ] Points combined with comps, cash and card on the same check works; points and comps together never exceed the
+Checked 31 Dec 2026 by tests (P1.8.8): `PayWithPointsAndCompsAcceptanceTests`, `LoyaltyRedeemTests`,
+`CheckOfferProviderTests`, `EligibleTotalTests`. Cash and card are not seen by the gateway (the Loyalty check carries no
+payments); Toast collects what the discounts leave.
+
+- [x] Points cover all or part of the eligible amount of a check
+- [x] Points combined with comps, cash and card on the same check works; points and comps together never exceed the
       eligible total
-- [ ] Without tags the whole check counts; with tags only tagged items count; a menu never read gives no offer (D-13)
-- [ ] Toast resend never double-posts and returns an identical response
-- [ ] nConnect timeout never causes a duplicate debit
-- [ ] A debit that would leave a negative points balance is rejected before posting (D-36)
-- [ ] Every points discount is linked to one OASIS TransactionId in the ledger; no discount without a debit
-- [ ] Average ≤ 500 ms, max < 5 s under load test
+- [x] Without tags the whole check counts; with tags only tagged items count; a menu never read gives no offer (D-13)
+- [x] Toast resend never double-posts and returns an identical response
+- [x] nConnect timeout never causes a duplicate debit
+- [x] A debit that would leave a negative points balance is rejected before posting (D-36)
+- [x] Every points discount is linked to one OASIS TransactionId in the ledger; no discount without a debit
+- [ ] Average ≤ 500 ms, max < 5 s under load test (P1.14.3; a daily limit adds the spending read, D-54 (6), O-08)
 
 ## Superseded: tender flow (history, do not build)
 Replaced by D-38 on 16 Dec 2026: the Tender API does not support card swipe (D-02).
