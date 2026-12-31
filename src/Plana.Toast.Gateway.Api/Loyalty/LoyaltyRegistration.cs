@@ -35,8 +35,8 @@ internal static class LoyaltyRegistration
         // The same rules make the INQUIRE offers and judge the REDEEM redemptions again (D-51).
         services.AddScoped<ILoyaltyOfferProvider, CheckOfferProvider>();
 
-        // Until the D-48 / D-49 limit source is built (P1.8.6) every limit is unreadable, so nothing is offered (D-51 (4)).
-        services.TryAddSingleton<IOfferLimitSource, UnreadableOfferLimits>();
+        // Per-property and per-rank limits, with today's spending read from the player system (D-48, D-49).
+        services.TryAddScoped<IOfferLimitSource, ConfiguredOfferLimits>();
         services.AddScoped<PlayerIdentification>();
         services.AddScoped<ToastReplayGuard>();
 

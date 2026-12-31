@@ -15,6 +15,9 @@ public sealed record PlayerSnapshot
     /// <summary>Last name.</summary>
     public string? LastName { get; init; }
 
+    /// <summary>Club rank name (nConnect <c>PlayerProfile.RankName</c>), for the rank limits (D-49); null when not known.</summary>
+    public string? RankName { get; init; }
+
     /// <summary>The player record is active.</summary>
     public required bool IsActive { get; init; }
 

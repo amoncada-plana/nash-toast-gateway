@@ -66,6 +66,23 @@ internal sealed class InMemoryPlayerLookup : IPlayerLookup
             : Result<IReadOnlyList<PlayerSummary>>.Failure(found.Error);
     }
 
+    /// <summary>Today's spending per account key; an account not listed spent nothing.</summary>
+    public Dictionary<string, decimal> SpentToday { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Reading today's spending answers "system unavailable".</summary>
+    public bool SpendingIsDown { get; set; }
+
+    public int SpendingReads { get; private set; }
+
+    public Task<Result<decimal>> GetSpentTodayAsync(
+        PlayerRef player, string accountKey, PropertySettings property, CancellationToken cancellationToken)
+    {
+        SpendingReads++;
+        return Task.FromResult(SpendingIsDown || IsDown
+            ? Result<decimal>.Failure(PlayerErrors.SystemUnavailable)
+            : Result<decimal>.Success(SpentToday.GetValueOrDefault(accountKey)));
+    }
+
     private async Task<Result<PlayerSnapshot>> AnswerAsync(Func<PlayerSnapshot?> find, CancellationToken cancellationToken)
     {
         Calls++;

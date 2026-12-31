@@ -42,6 +42,7 @@ public sealed class NConnectPlayerLookupTests : IDisposable
         Assert.Equal(("Pat", "Samplesurname"), (player.FirstName, player.LastName));
         Assert.Equal(5m, player.Promo?.Balance);
         Assert.Equal(100, player.PointsPerDollar);
+        Assert.Equal("Evergreen", player.RankName);
         Assert.False(player.IsPrivate);
         Assert.False(player.IsPinProtected);
 

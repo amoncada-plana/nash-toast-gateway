@@ -240,7 +240,9 @@ public sealed class LoyaltyRedeemTests
     [Fact]
     public async Task LimitsNotReadable_RejectsEverything()
     {
-        var kit = new LoyaltyTestKit(offers: new CheckOfferProvider(_menus, new UnreadableOfferLimits()));
+        _limits.Points = Result<OfferLimits>.Failure(ConfiguredOfferLimits.Unreadable);
+        _limits.Comps = Result<OfferLimits>.Failure(ConfiguredOfferLimits.Unreadable);
+        var kit = Kit();
 
         var response = (await RedeemAsync(kit, Comps(45m), Points(25m))).Value;
 

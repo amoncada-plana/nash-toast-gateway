@@ -34,5 +34,16 @@ internal sealed class ConfigurationPropertySettingsProvider(IOptions<PropertiesO
         CompsEligibleTag = entry.CompsEligibleTag!.Trim(),
         PromoAccountType = entry.PromoAccountType,
         BalanceDisplayTemplate = entry.BalanceDisplayTemplate!,
+        PointsLimits = ToLimits(entry.Limits?.Points),
+        CompsLimits = ToLimits(entry.Limits?.Comps),
     };
+
+    private static AccountLimits ToLimits(AccountLimitsEntry? entry) => entry is null
+        ? AccountLimits.None
+        : new AccountLimits
+        {
+            Default = new AccountLimit(entry.PerTransaction, entry.Daily),
+            ByRank = entry.Ranks.ToFrozenDictionary(
+                r => r.Key.Trim(), r => new AccountLimit(r.Value.PerTransaction, r.Value.Daily), StringComparer.OrdinalIgnoreCase),
+        };
 }

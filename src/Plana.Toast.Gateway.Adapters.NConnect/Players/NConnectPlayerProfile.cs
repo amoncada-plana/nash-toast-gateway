@@ -14,6 +14,10 @@ internal sealed class NConnectPlayerProfile
     [JsonPropertyName("PreferredName")]
     public string? PreferredName { get; init; }
 
+    /// <summary>Club rank name, e.g. <c>Evergreen</c> (V-6, V-11), for the rank limits (D-49).</summary>
+    [JsonPropertyName("RankName")]
+    public string? RankName { get; init; }
+
     [JsonPropertyName("PlayerActive")]
     public bool? PlayerActive { get; init; }
 

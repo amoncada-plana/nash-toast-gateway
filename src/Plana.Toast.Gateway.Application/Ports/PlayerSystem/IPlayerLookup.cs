@@ -18,6 +18,13 @@ public interface IPlayerLookup
     /// <summary>Reads a player already identified by an earlier lookup.</summary>
     Task<Result<PlayerSnapshot>> GetAsync(PlayerRef player, PropertySettings property, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// What the player took from one account during the current gaming day of the player system, at any outlet or the cage
+    /// (D-49 (2)), in the units of the account; never negative. Value the gateway returned for one of its own debits of the
+    /// same gaming day is subtracted. Failure (<see cref="PlayerErrors.SystemUnavailable"/>): not known.
+    /// </summary>
+    Task<Result<decimal>> GetSpentTodayAsync(PlayerRef player, string accountKey, PropertySettings property, CancellationToken cancellationToken);
+
     /// <summary>Searches by name, phone or email. No match is <see cref="PlayerErrors.NotFound"/>, never an empty list.</summary>
     Task<Result<IReadOnlyList<PlayerSummary>>> SearchAsync(PlayerSearchCriteria criteria, PropertySettings property, CancellationToken cancellationToken);
 }

@@ -41,4 +41,10 @@ public sealed record PropertySettings
 
     /// <summary>Balance summary text (D-11), see <see cref="Players.BalanceTemplate"/>.</summary>
     public required string BalanceDisplayTemplate { get; init; }
+
+    /// <summary>The gateway's own points limits, in points (D-48, D-49). None by default, as in OASIS.</summary>
+    public AccountLimits PointsLimits { get; init; } = AccountLimits.None;
+
+    /// <summary>The gateway's own comps limits, in dollars (D-48, D-49), e.g. $500 per gaming day at The Nash.</summary>
+    public AccountLimits CompsLimits { get; init; } = AccountLimits.None;
 }

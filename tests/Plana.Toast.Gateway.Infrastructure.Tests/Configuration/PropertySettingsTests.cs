@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -41,6 +42,11 @@ public sealed class PropertySettingsTests
         { "CompsEligibleTag", e => e.CompsEligibleTag = null },
         { "BalanceDisplayTemplate", e => e.BalanceDisplayTemplate = "{Nope}" },
         { "PromoAccountType", e => e.BalanceDisplayTemplate = "{Promo}" },
+        { "Limits:Comps:Daily", e => e.Limits = new PropertyLimitsEntry { Comps = new AccountLimitsEntry { Daily = 0m } } },
+        { "Limits:Comps:PerTransaction", e => e.Limits = new PropertyLimitsEntry { Comps = new AccountLimitsEntry { PerTransaction = 10.005m } } },
+        { "Limits:Points:Daily", e => e.Limits = new PropertyLimitsEntry { Points = new AccountLimitsEntry { Daily = 100.5m } } },
+        { "Limits:Points:Ranks:Gold:PerTransaction", e => e.Limits = new PropertyLimitsEntry { Points = RankLimit("Gold", -1m) } },
+        { "Limits:Comps:Ranks", e => e.Limits = new PropertyLimitsEntry { Comps = RankLimit(" ", 10m) } },
     };
 
     [Theory]
@@ -70,7 +76,56 @@ public sealed class PropertySettingsTests
     }
 
     [Fact]
+    public async Task Limits_AreBoundFromConfiguration_PerAccountAndRank()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Properties:nash:PlayerSystem"] = "FAKE",
+            ["Properties:nash:RestaurantExternalIds:0"] = "R1",
+            ["Properties:nash:KeyedAccountNumberAllowed"] = "false",
+            ["Properties:nash:PointsAccountType"] = "1",
+            ["Properties:nash:CompsAccountType"] = "2",
+            ["Properties:nash:DebitTransactionType"] = "5",
+            ["Properties:nash:PointsEligibleTag"] = "Points eligible",
+            ["Properties:nash:CompsEligibleTag"] = "Comp eligible",
+            ["Properties:nash:BalanceDisplayTemplate"] = "{Comp}",
+            ["Properties:nash:Limits:Comps:Daily"] = "500",
+            ["Properties:nash:Limits:Comps:Ranks:Gold:PerTransaction"] = "300.50",
+            ["Properties:nash:Limits:Points:PerTransaction"] = "20000",
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddKeyedSingleton<IPlayerLookup, NoLookup>("FAKE");
+        services.AddKeyedSingleton<IValuePosting, NoPosting>("FAKE");
+        services.AddPropertySettings().Bind(configuration);
+        var provider = services.BuildServiceProvider().GetRequiredService<IPropertySettingsProvider>();
+
+        var nash = await FindAsync(provider, "R1");
+
+        Assert.Equal(new AccountLimit(PerTransaction: null, Daily: 500m), nash!.CompsLimits.For("Bronze"));
+        Assert.Equal(new AccountLimit(PerTransaction: 300.50m, Daily: 500m), nash.CompsLimits.For("gold"));
+        Assert.Equal(new AccountLimit(PerTransaction: 20_000m, Daily: null), nash.PointsLimits.For("Gold"));
+    }
+
+    [Fact]
+    public async Task NoLimits_MeansNone()
+    {
+        var provider = Create(o => o.Properties["nash"] = Entry("R1"));
+
+        var nash = await FindAsync(provider, "R1");
+
+        Assert.True(nash!.CompsLimits.For("Gold").IsNone);
+        Assert.True(nash.PointsLimits.For("Gold").IsNone);
+    }
+
+    [Fact]
     public void NoProperties_StopsTheHost() => Assert.Throws<OptionsValidationException>(() => Create(_ => { }));
+
+    private static AccountLimitsEntry RankLimit(string rank, decimal perTransaction)
+    {
+        var limits = new AccountLimitsEntry();
+        limits.Ranks[rank] = new AccountLimitEntry { PerTransaction = perTransaction };
+        return limits;
+    }
 
     private static PropertyEntry Entry(params string[] restaurants)
     {
@@ -133,5 +188,7 @@ public sealed class PropertySettingsTests
         public Task<Result<PlayerSnapshot>> GetAsync(PlayerRef player, PropertySettings property, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<Result<IReadOnlyList<PlayerSummary>>> SearchAsync(PlayerSearchCriteria criteria, PropertySettings property, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Result<decimal>> GetSpentTodayAsync(PlayerRef player, string accountKey, PropertySettings property, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }
