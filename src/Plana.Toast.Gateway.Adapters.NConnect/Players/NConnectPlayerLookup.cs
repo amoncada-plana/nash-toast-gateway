@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 
+using Plana.Toast.Gateway.Adapters.NConnect.Postings;
+
 using Plana.Toast.Gateway.Application.Common;
 using Plana.Toast.Gateway.Application.Configuration;
 using Plana.Toast.Gateway.Application.Ledger;
@@ -101,54 +103,77 @@ internal sealed partial class NConnectPlayerLookup(
             return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
         }
 
-        var spent = 0m;
-        var debits = new HashSet<string>(StringComparer.Ordinal);
-        var credits = new List<(string DebitKey, decimal Amount)>();
+        var todays = await ReadTodaysTransactionsAsync(player.PlayerKey, accountKey, dayStart, cancellationToken)
+            .ConfigureAwait(false);
+
+        return todays.IsSuccess
+            ? Result<decimal>.Success(SpentToday(todays.Value))
+            : Result<decimal>.Failure(todays.Error);
+    }
+
+    /// <summary>
+    /// Every withdrawal in <paramref name="todays"/>, less the gateway credits that return one of those withdrawals. A credit
+    /// for an earlier day's debit does not raise today's limit. Never below zero. Every row must have an Amount.
+    /// </summary>
+    internal static decimal SpentToday(IReadOnlyCollection<NConnectTransaction> todays)
+    {
+        ArgumentNullException.ThrowIfNull(todays);
+
+        var withdrawals = todays.Where(r => r.Amount < 0m).ToList();
+
+        // The credit keys that would return one of today's debits.
+        var returningKeys = withdrawals
+            .Select(r => r.ExternalTransactionId)
+            .Where(PostingIds.IsDebit)
+            .Select(debitKey => PostingIds.CreditFor(debitKey!))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var spent = -withdrawals.Sum(r => r.Amount!.Value);
+        var returned = todays
+            .Where(r => r.Amount > 0m && r.ExternalTransactionId is { } key && returningKeys.Contains(key))
+            .Sum(r => r.Amount!.Value);
+
+        return Math.Max(0m, spent - returned);
+    }
+
+    /// <summary>
+    /// The account's transactions posted since <paramref name="dayStart"/>. The list is newest first, so reading stops at the
+    /// first row of an earlier day. Fails when a row of today has no date or amount, or when today has more than
+    /// <see cref="MaxTransactionPages"/> pages.
+    /// </summary>
+    private async Task<Result<List<NConnectTransaction>>> ReadTodaysTransactionsAsync(
+        string playerId, string accountKey, DateTime dayStart, CancellationToken cancellationToken)
+    {
+        var todays = new List<NConnectTransaction>();
         string? skip = null;
         for (var pageNumber = 0; pageNumber < MaxTransactionPages; pageNumber++)
         {
-            var page = await client.ListTransactionsAsync(player.PlayerKey, accountKey, skip, cancellationToken).ConfigureAwait(false);
+            var page = await client.ListTransactionsAsync(playerId, accountKey, skip, cancellationToken).ConfigureAwait(false);
             if (page.Outcome == NConnectOutcome.NotFound)
             {
-                return Result<decimal>.Success(Total());
+                return Result<List<NConnectTransaction>>.Success(todays);
             }
 
             if (page.Outcome == NConnectOutcome.Unavailable)
             {
-                return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
+                return Result<List<NConnectTransaction>>.Failure(PlayerErrors.SystemUnavailable);
             }
 
-            foreach (var row in page.Value?.Items ?? [])
+            // Rows without a date are kept here so the check below catches them: they cannot be placed in a day.
+            var items = page.Value?.Items ?? [];
+            var today = items.TakeWhile(r => r.CreateDateTime is not { } posted || posted >= dayStart).ToList();
+            if (today.Exists(r => r.CreateDateTime is null || r.Amount is null))
             {
-                // A row without a date or amount cannot be placed in a day, so the total would be a guess.
-                if (row.CreateDateTime is not { } posted || row.Amount is not { } amount)
-                {
-                    LogUnreadableTransaction(logger);
-                    return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
-                }
-
-                if (posted < dayStart)
-                {
-                    return Result<decimal>.Success(Total());
-                }
-
-                if (amount < 0m)
-                {
-                    spent -= amount;
-                    if (PostingIds.IsDebit(row.ExternalTransactionId))
-                    {
-                        debits.Add(row.ExternalTransactionId!);
-                    }
-                }
-                else if (amount > 0m && PostingIds.IsCredit(row.ExternalTransactionId))
-                {
-                    credits.Add(("D" + row.ExternalTransactionId![1..], amount));
-                }
+                LogUnreadableTransaction(logger);
+                return Result<List<NConnectTransaction>>.Failure(PlayerErrors.SystemUnavailable);
             }
 
-            if (NextSkip(page.Value?.NextPageLink) is not { } next || next == skip)
+            todays.AddRange(today);
+
+            var reachedEarlierDay = today.Count < items.Count;
+            if (reachedEarlierDay || NextSkip(page.Value?.NextPageLink) is not { } next || next == skip)
             {
-                return Result<decimal>.Success(Total());
+                return Result<List<NConnectTransaction>>.Success(todays);
             }
 
             skip = next;
@@ -156,11 +181,7 @@ internal sealed partial class NConnectPlayerLookup(
 
         // Too many transactions today to read within the time budget (O-08).
         LogTooManyTransactions(logger, MaxTransactionPages);
-        return Result<decimal>.Failure(PlayerErrors.SystemUnavailable);
-
-        // A credit returns its debit only when that debit is one of today's; an earlier day's refund does not raise today's limit.
-        decimal Total() =>
-            Math.Max(0m, spent - credits.Where(c => debits.Contains(c.DebitKey)).Sum(c => c.Amount));
+        return Result<List<NConnectTransaction>>.Failure(PlayerErrors.SystemUnavailable);
     }
 
     /// <summary>The <c>$skip</c> value of a <c>NextPageLink</c>; null when there is no next page.</summary>
