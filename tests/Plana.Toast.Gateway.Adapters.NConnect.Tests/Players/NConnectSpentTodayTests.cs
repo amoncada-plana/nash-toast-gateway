@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
 using Plana.Toast.Gateway.Adapters.NConnect.Players;
+using Plana.Toast.Gateway.Adapters.NConnect.Postings;
 using Plana.Toast.Gateway.Application.Common;
 using Plana.Toast.Gateway.Application.Configuration;
 using Plana.Toast.Gateway.Application.Ports.PlayerSystem;
@@ -116,6 +117,44 @@ public sealed class NConnectSpentTodayTests : IDisposable
     }
 
     [Fact]
+    public async Task RowWithoutAnAmount_AfterYesterday_IsNotRead()
+    {
+        var old = Row("2026-12-14T11:00:00", -10m);
+        old.Remove("Amount");
+        _simulator.Json(Path, Page(Row("2026-12-15T11:00:00", -7m), Row("2026-12-14T23:00:00", -1m), old));
+
+        Assert.Equal(7m, (await SpentAsync()).Value);
+    }
+
+    [Fact]
+    public void SpentToday_NoRows_IsZero() =>
+        Assert.Equal(0m, NConnectPlayerLookup.SpentToday([]));
+
+    [Fact]
+    public void SpentToday_CountsEveryWithdrawal_LessTheReturnsOfTodaysDebits()
+    {
+        decimal spent = NConnectPlayerLookup.SpentToday(
+        [
+            Transaction(30m, CreditKey), // returns DebitKey below
+            Transaction(-20m), // posted by another system
+            Transaction(-30m, DebitKey),
+            Transaction(50m), // a deposit, not a return
+            Transaction(5m, "C" + new string('1', 18)), // a credit whose debit is not one of today's
+            Transaction(0m, DebitKey),
+        ]);
+
+        Assert.Equal(20m, spent);
+    }
+
+    [Fact]
+    public void SpentToday_MoreReturnedThanTaken_IsZero() =>
+        Assert.Equal(0m, NConnectPlayerLookup.SpentToday([Transaction(-10m, DebitKey), Transaction(30m, CreditKey)]));
+
+    [Fact]
+    public void SpentToday_KeyThatIsNotAGatewayKey_IsNotAReturn() =>
+        Assert.Equal(10m, NConnectPlayerLookup.SpentToday([Transaction(-10m, "D-not-a-key"), Transaction(10m, "C-not-a-key")]));
+
+    [Fact]
     public async Task TooManyPagesToday_IsAFailure()
     {
         _simulator.Json(Path, Page(next: "1", Row("2026-12-15T11:00:00", -1m)));
@@ -166,6 +205,13 @@ public sealed class NConnectSpentTodayTests : IDisposable
         ["ExternalTransactionId"] = externalId,
         ["Amount"] = amount,
         ["CreateDateTime"] = createDateTime,
+    };
+
+    private static NConnectTransaction Transaction(decimal amount, string? externalId = null) => new()
+    {
+        Amount = amount,
+        ExternalTransactionId = externalId,
+        CreateDateTime = new DateTime(2026, 12, 15, 11, 0, 0, DateTimeKind.Unspecified),
     };
 
     private static JsonObject Page(params JsonObject[] rows) => Page(next: null, rows);
