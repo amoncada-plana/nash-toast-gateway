@@ -19,7 +19,7 @@ set in the service's environment): `SandboxQa` or `Production`.
 |---|---|---|
 | `NConnect:ClientId`, `NConnect:ClientSecret` | nConnect token (p. 17) | In use (`NConnectOptions`) |
 | `NConnect:Username`, `NConnect:Password` | nConnect service account (p. 17) | In use (`NConnectOptions`) |
-| `Toast:ClientId`, `Toast:ClientSecret` | Toast API client (P1.5.1), used by the Workers only | In use (`ToastApiOptions`); needed once `MenuSync:Enabled` is true. Not received yet |
+| `Toast:ClientId`, `Toast:ClientSecret` | Toast API client (P1.5.1), used by the Workers only | In use (`ToastApiOptions`); needed once `MenuSync:Enabled` is true. Sandbox values received 31 Dec 2026 (client CUSTOM-ECL; host `ws-sandbox-api.eng.toasttab.com` in the Workers appsettings). PROD values: not received |
 | `Toast:InboundApiKey` | Toast → gateway static key (D-34), 32 to 255 characters | In use (`ToastInboundOptions`) |
 | `Toast:InboundApiKeyPrevious` | Previous key, only while Toast switches | In use; remove after the switch |
 | `PlayerToken:Keys:<id>:Key` | Opaque player token (D-42), 32 random bytes in Base64 | In use (`PlayerTokenOptions`) |
